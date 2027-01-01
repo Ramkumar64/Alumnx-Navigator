@@ -3,21 +3,10 @@ import pdfParse from "pdf-parse";
 import mammoth from "mammoth";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { normalizeExtractedResumeText } from "@/lib/resume/text";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
-
-const MAX_EXTRACTED_CHARS = 60_000;
-
-function normalizeExtractedText(value: string) {
-  return value
-    .replace(/\u0000/g, "")
-    .replace(/[\u0001-\u0008\u000B\u000C\u000E-\u001F]/g, " ")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim()
-    .slice(0, MAX_EXTRACTED_CHARS);
-}
 
 export async function POST(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -72,7 +61,7 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
       throw new Error("Unsupported resume format.");
     }
 
-    const extractedText = normalizeExtractedText(extracted);
+    const extractedText = normalizeExtractedResumeText(extracted);
     if (extractedText.length < 80) throw new Error("Not enough readable text was found. Upload a text-based PDF or DOCX. Scanned or image-only PDFs are not accepted.");
 
     const { error: updateError } = await supabase.from("resume_assets").update({
