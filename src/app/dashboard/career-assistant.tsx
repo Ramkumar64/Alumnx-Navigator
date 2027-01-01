@@ -1,0 +1,112 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+
+type Source = { id: string; title: string; section: string; page: number | null; url: string | null; similarity: number };
+type Message = { role: "user" | "assistant"; content: string; sources?: Source[]; evidenceSufficient?: boolean };
+
+const starters = [
+  "What does the FDE Talent Hunt participant guide say about the submission requirements?",
+  "Summarise Alumnx AI Labs and its programme from the official overview.",
+  "What information is missing from the documents that I should confirm with the organisers?",
+];
+
+export function CareerAssistant() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function sendMessage(value: string) {
+    const message = value.trim();
+    if (!message || busy) return;
+    setMessages(current => [...current, { role: "user", content: message }]);
+    setInput("");
+    setError("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "The assistant could not answer.");
+      setMessages(current => [...current, {
+        role: "assistant",
+        content: data.answer ?? "I could not generate a response. Please try again.",
+        sources: Array.isArray(data.sources) ? data.sources : [],
+        evidenceSufficient: Boolean(data.evidenceSufficient),
+      }]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The assistant is temporarily unavailable.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void sendMessage(input);
+  }
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 md:p-6" aria-labelledby="career-assistant-title">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold tracking-[.16em] text-[#3157d5]">EVIDENCE-BACKED AI</p>
+          <h2 id="career-assistant-title" className="mt-2 text-xl font-bold">Ask Navigator</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Ask about Alumnx, the FDE Talent Hunt, or your career direction. Alumnx-specific answers use the published Knowledge Base and show their sources.</p>
+        </div>
+        <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Source-aware</span>
+      </div>
+
+      {messages.length === 0 ? (
+        <div className="mt-5 grid gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Try asking</p>
+          {starters.map(prompt => (
+            <button key={prompt} type="button" disabled={busy} onClick={() => void sendMessage(prompt)} className="rounded-xl border border-slate-200 px-4 py-3 text-left text-sm text-slate-700 transition hover:border-[#3157d5] hover:bg-blue-50 disabled:opacity-50">{prompt}</button>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-5 max-h-[560px] space-y-4 overflow-y-auto rounded-xl bg-slate-50 p-3 sm:p-4" aria-live="polite">
+          {messages.map((message, index) => (
+            <div key={index} className={message.role === "user" ? "ml-6 rounded-2xl rounded-br-sm bg-[#3157d5] p-4 text-sm leading-6 text-white" : "mr-3 rounded-2xl rounded-bl-sm border border-slate-200 bg-white p-4"}>
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest opacity-70">{message.role === "user" ? "You" : "Navigator"}</p>
+              <p className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</p>
+              {message.role === "assistant" && (
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                  {message.evidenceSufficient && message.sources?.length ? (
+                    <>
+                      <p className="mb-2 text-xs font-bold text-emerald-700">Retrieved evidence</p>
+                      <div className="grid gap-2">
+                        {message.sources.map(source => (
+                          <div key={source.id} className="rounded-lg bg-slate-50 p-3 text-xs">
+                            <p className="font-bold text-slate-800">[{source.id}] {source.title}</p>
+                            {source.section && <p className="mt-1 text-slate-600">{source.section}</p>}
+                            {source.page !== null && <p className="mt-1 text-slate-500">Page {source.page}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-xs leading-5 text-amber-700">No sufficiently relevant Alumnx document evidence was retrieved for this answer. Treat any general guidance as separate from official Alumnx information.</p>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+          {busy && <div className="mr-8 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Navigator is checking the evidence and preparing an answer…</div>}
+        </div>
+      )}
+
+      {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <label className="sr-only" htmlFor="navigator-question">Your question</label>
+        <textarea id="navigator-question" value={input} onChange={event => setInput(event.target.value)} maxLength={4000} rows={2} placeholder="Ask Navigator a question…" className="min-h-12 min-w-0 flex-1 resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#3157d5] focus:ring-2 focus:ring-blue-100" />
+        <button type="submit" disabled={busy || !input.trim()} className="rounded-xl bg-[#3157d5] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#2447bb] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Thinking…" : "Ask Navigator"}</button>
+      </form>
+      <p className="mt-2 text-xs text-slate-500">Navigator distinguishes retrieved official evidence from general guidance. Do not use it as a substitute for organiser confirmation.</p>
+    </section>
+  );
+}
