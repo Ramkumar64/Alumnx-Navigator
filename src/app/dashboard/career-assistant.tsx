@@ -12,7 +12,7 @@ const starters = [
 ];
 
 function renderInline(text: string): ReactNode[] {
-  const pattern = /(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|\`[^\`]+\`|\\[[^\\]]+\\]\\(https?:\\/\\/[^)]+\\))/g;
+  const pattern = /(\\*\\*.*?\\*\\*|\\*.*?\\*|`[^`]+`|\\[[^\\]]+\\]\\(https?:\\/\\/[^)]+\\))/g;
   return text.split(pattern).filter(Boolean).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
@@ -22,7 +22,6 @@ function renderInline(text: string): ReactNode[] {
     return part;
   });
 }
-
 function MessageBody({ content }: { content: string }) {
   const lines = content.replace(/\\([*#_:\[\]\-])/g, "$1").replace(/&#x20;/g, " ").split(/\r?\n/);
   const blocks: ReactNode[] = [];
