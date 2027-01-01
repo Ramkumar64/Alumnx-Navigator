@@ -24,7 +24,7 @@ function renderInline(text: string): ReactNode[] {
 }
 
 function MessageBody({ content }: { content: string }) {
-  const lines = content.replace(/\\\\([*#_:[\\]\\-])/g, "$1").replace(/&#x20;/g, " ").split("\\n");
+  const lines = content.replace(/\\\\([*#_:\\[\\]\\-])/g, "$1").replace(/&#x20;/g, " ").split(/\\r?\\n/);
   const blocks: ReactNode[] = [];
   let list: string[] = [];
   const flush = () => {
