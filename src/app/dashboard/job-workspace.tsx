@@ -4,7 +4,7 @@ import { useState } from "react";
 
 type Match = {
   job: { id: string; title: string; company: string; location: string | null; apply_url: string | null };
-  match: { eligibilityStatus: "eligible" | "needs_review" | "ineligible"; score: number; matchedRequiredSkills: string[]; missingRequiredSkills: string[]; reasons: string[] };
+  match: { eligibilityStatus: "eligible" | "needs_review" | "ineligible"; score: number; matchedRequiredSkills: string[]; missingRequiredSkills: string[]; matchedPreferredSkills: string[]; reasons: string[] };
 };
 type ManualResult = { job: { title: string; company: string; location: string; applyUrl: string | null; detectedRequirements: { required: string[]; preferred: string[] } }; match: Match["match"] };
 
@@ -59,7 +59,7 @@ export function JobWorkspace() {
   function ResultCard({title,company,location,applyUrl,match}: {title:string;company:string;location:string|null;applyUrl:string|null;match:Match["match"]}) {
     return <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold">{title}</h3><p className="text-sm text-slate-600">{company}{location? ` · ${location}`:""}</p></div><span className={`rounded-full px-3 py-1 text-xs font-bold ${statusClass(match.eligibilityStatus)}`}>{match.eligibilityStatus.replace("_"," ")} · {match.score}%</span></div>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg bg-white p-3"><p className="text-xs font-bold text-emerald-700">Matched required skills</p><p className="mt-1 text-xs text-slate-600">{match.matchedRequiredSkills.length?match.matchedRequiredSkills.join(", "):"None detected"}</p></div><div className="rounded-lg bg-white p-3"><p className="text-xs font-bold text-rose-700">Missing required skills</p><p className="mt-1 text-xs text-slate-600">{match.missingRequiredSkills.length?match.missingRequiredSkills.join(", "):"None detected"}</p></div></div>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2"><div className="rounded-lg bg-white p-3"><p className="text-xs font-bold text-emerald-700">Matched required skills</p><p className="mt-1 text-xs text-slate-600">{match.matchedRequiredSkills.length?match.matchedRequiredSkills.join(", "):"None detected"}</p></div><div className="rounded-lg bg-white p-3"><p className="text-xs font-bold text-rose-700">Missing required skills</p><p className="mt-1 text-xs text-slate-600">{match.missingRequiredSkills.length?match.missingRequiredSkills.join(", "):"None detected"}</p></div><div className="rounded-lg bg-white p-3 sm:col-span-2"><p className="text-xs font-bold text-blue-700">Matched preferred skills</p><p className="mt-1 text-xs text-slate-600">{match.matchedPreferredSkills.length?match.matchedPreferredSkills.join(", "):"No preferred skills matched"}</p></div></div>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-5 text-slate-600">{match.reasons.map((reason,index)=><li key={index}>{reason}</li>)}</ul>
       {applyUrl&&<a href={applyUrl} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs font-bold text-[#3157d5] underline">Open application</a>}
     </div>;
