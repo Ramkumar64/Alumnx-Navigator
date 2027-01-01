@@ -18,8 +18,11 @@ const schema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const auth = await createClient();
-  const { data: { user } } = await auth.auth.getUser();
+  let auth;
+  try { auth = await createClient(); }
+  catch { return NextResponse.json({ error: "Authentication service is not configured." }, { status: 503 }); }
+  const { data: { user }, error: authError } = await auth.auth.getUser();
+  if (authError) return NextResponse.json({ error: "Could not verify the current session." }, { status: 503 });
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   const admins = (process.env.ALUMNX_ADMIN_USER_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean);
@@ -59,7 +62,9 @@ export async function POST(request: NextRequest) {
         config: { outputDimensionality: 1536, taskType: "RETRIEVAL_DOCUMENT" },
       });
       const vector = embedding.embeddings?.[0]?.values;
-      if (!vector || vector.length !== 1536) throw new Error("Embedding response did not contain 1536 dimensions.");
+      if (!vector || vector.length !== 1536 || !vector.every(value => Number.isFinite(value))) {
+        throw new Error("Embedding response did not contain 1536 finite dimensions.");
+      }
       rows.push({
         source_id: source.id,
         chunk_index: chunk.chunkIndex,
