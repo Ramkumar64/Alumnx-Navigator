@@ -116,6 +116,7 @@ export function CareerAssistant() {
                             <p className="font-bold text-slate-800">[{source.id}] {source.title}</p>
                             {source.section && <p className="mt-1 text-slate-600">{source.section}</p>}
                             {source.page !== null && <p className="mt-1 text-slate-500">Page {source.page}</p>}
+                            {source.url && <a href={source.url} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold text-[#3157d5] underline underline-offset-2">Open official source</a>}
                           </div>
                         ))}
                       </div>
