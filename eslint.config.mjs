@@ -4,6 +4,6 @@ import nextTs from "eslint-config-next/typescript.js";
 
 export default defineConfig([
   nextVitals,
-  ...nextTs,
+  nextTs,
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);
