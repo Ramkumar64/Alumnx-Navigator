@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import pdfParse from "pdf-parse";
 import mammoth from "mammoth";
 import { NextRequest, NextResponse } from "next/server";
@@ -56,12 +57,12 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
     }
 
     const extractedText = normalizeExtractedText(extracted);
-    if (extractedText.length < 80) throw new Error("Not enough readable text was found. The file may be scanned or image-only; OCR is not supported yet.");
+    if (extractedText.length < 80) throw new Error("Not enough readable text was found. Upload a text-based PDF or DOCX. Scanned or image-only PDFs are not accepted.");
 
     const { error: updateError } = await supabase.from("resume_assets").update({
       extracted_text: extractedText,
       processing_status: "processed",
-      metadata: { extracted_characters: extractedText.length, extraction_method: asset.mime_type === "application/pdf" ? "pdf-parse" : "mammoth" },
+      metadata: { extracted_characters: extractedText.length, extraction_method: asset.mime_type === "application/pdf" ? "pdf-parse" : "mammoth", extracted_text_sha256: createHash("sha256").update(extractedText).digest("hex") },
     }).eq("id", id).eq("user_id", user.id);
 
     if (updateError) throw new Error("Extracted text could not be saved.");
