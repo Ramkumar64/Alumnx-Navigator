@@ -27,6 +27,7 @@ export type MatchResult = {
   matchedPreferredSkills: string[];
   reasons: string[];
   weights: { requiredSkills: number; preferredSkills: number; experience: number; location: number };
+  breakdown: { requiredSkills: number; preferredSkills: number; experience: number; location: number };
 };
 
 const aliases: Record<string, string> = {
@@ -85,5 +86,11 @@ export function scoreJobMatch(candidate: CandidateProfile, job: Job): MatchResul
     matchedPreferredSkills,
     reasons,
     weights,
+    breakdown: {
+      requiredSkills: Math.round(requiredScore * 100),
+      preferredSkills: Math.round(preferredScore * 100),
+      experience: Math.round(experienceScore * 100),
+      location: Math.round(locationScore * 100),
+    },
   };
 }
