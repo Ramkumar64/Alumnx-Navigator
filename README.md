@@ -38,11 +38,24 @@ Alumnx Navigator helps candidates understand their career profile, explore relev
 - Alumnx keyword-search MCP adapter using the approved search tool name, behind an authenticated API route. Live MCP connectivity still requires the organiser-provided endpoint and token.
 - GitHub Actions CI for typecheck, lint, tests and production build.
 
+## Security tests
+
+A pgTAP suite at `supabase/tests/navigator_user_isolation.test.sql` exercises cross-user read, update, delete, insert and ownership-transfer protections for candidate profiles, resume metadata, conversations, messages, evidence ledger, saved jobs and resume-analysis locks. It uses synthetic identities and rolls back its fixture data.
+
+Run it against a local Supabase stack after applying migrations:
+
+```bash
+supabase start
+supabase test db
+```
+
+The pgTAP suite is separate from the Node.js CI suite. Its execution against a local stack and the private Storage object policy still need end-to-end verification.
+
 ## Remaining work and integration limits
 
 - Live Jobs MCP endpoint/schema verification and normalized job ingestion are pending; search results are not yet automatically imported into the jobs table.
 - Knowledge Base ingestion, embedding generation and retrieval are implemented for the two official source documents; a broader retrieval-quality evaluation set and relevance tuning remain outstanding.
-- Cross-user negative tests, full browser end-to-end tests, request rate limiting, deployed production smoke tests and end-to-end verification of the latest changes remain outstanding.
+- Cross-user pgTAP execution, Storage object access tests, full browser end-to-end tests, request rate limiting, deployed production smoke tests and end-to-end verification of the latest changes remain outstanding.
 - No job applications are submitted by the agent.
 - The product must not present resume extraction as independent verification or infer missing candidate facts.
 
@@ -52,7 +65,7 @@ Alumnx Navigator helps candidates understand their career profile, explore relev
 2. Set the Alumnx Gemini key and Supabase project URL/publishable (legacy anon) key.
 3. Keep service-role credentials server-only. Never expose them in NEXT_PUBLIC variables or commit them.
 4. Configure the Supabase Auth Site URL and redirect allow-list for the deployed domain.
-5. Run npm install, npm run typecheck, npm run lint, and npm run build.
+5. Run npm install, npm run typecheck, npm run lint, npm test, and npm run build.
 
 The Supabase bootstrap schema reference is in supabase/schema.sql. See ARCHITECTURE.md, ROADMAP.md, and SECURITY.md.
 
