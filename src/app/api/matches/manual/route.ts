@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { scoreJobMatch } from "@/lib/matching/score";
+import { detectJobRequirements } from "@/lib/matching/detect-requirements";
 
 export const runtime = "nodejs";
 const schema = z.object({
@@ -13,8 +14,6 @@ const schema = z.object({
   experienceMin: z.number().min(0).max(60).nullable().optional(),
   experienceMax: z.number().min(0).max(60).nullable().optional(),
 });
-import { detectJobRequirements } from "@/lib/matching/detect-requirements";
-
 export async function POST(request: NextRequest) {
   let supabase;
   try { supabase = await createClient(); } catch { return NextResponse.json({error:"Authentication service is unavailable."},{status:503}); }
