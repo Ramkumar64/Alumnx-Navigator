@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/login/actions";
+import { ResumeUpload } from "./resume-upload";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export default async function DashboardPage() {
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             <article className="rounded-2xl border border-slate-200 p-5"><h2 className="font-bold">Your profile</h2><p className="mt-2 text-sm text-slate-600">{profile?.headline ?? "Your career profile is ready to be created."}</p><p className="mt-3 text-xs text-slate-500">{profile?.skills?.length ? profile.skills.join(", ") : "No skills added yet."}</p></article>
             <article className="rounded-2xl border border-slate-200 p-5"><h2 className="font-bold">Evidence-first intelligence</h2><p className="mt-2 text-sm leading-6 text-slate-600">Your Knowledge Base and job intelligence workspace are being built. Recommendations will appear only when supported by evidence.</p></article>
+            <article className="rounded-2xl border border-slate-200 p-5 md:col-span-2"><h2 className="font-bold">Your resume</h2><p className="mt-2 text-sm text-slate-600">Upload a resume to your private workspace. Only your signed-in account can access the stored file.</p><ResumeUpload /></article>
           </div>
         </section>
       </div>
