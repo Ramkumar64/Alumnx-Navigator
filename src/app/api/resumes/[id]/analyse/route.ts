@@ -69,13 +69,25 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
     return NextResponse.json({ error: "Process the resume text before creating a profile." }, { status: 409 });
   }
   const textHash = createHash("sha256").update(asset.extracted_text).digest("hex");
+  const assetMetadata = asset.metadata && typeof asset.metadata === "object" && !Array.isArray(asset.metadata)
+    ? asset.metadata as Record<string, unknown>
+    : {};
+  const assetCached = assetMetadata.analysis_result as ({ sourceResumeId?: string; sourceTextHash?: string } & Record<string, unknown>) | undefined;
+  if (assetCached?.sourceResumeId === id && assetCached.sourceTextHash === textHash) {
+    return NextResponse.json({ analysis: assetCached, cached: true });
+  }
+
+  // Backward-compatible cache for analyses created before per-asset metadata caching.
   const { data: existingProfile } = await supabase.from("profiles")
     .select("resume_analysis")
     .eq("user_id", user.id)
     .maybeSingle();
-  const cached = existingProfile?.resume_analysis as ({ sourceResumeId?: string; sourceTextHash?: string } & Record<string, unknown>) | null;
-  if (cached?.sourceResumeId === id && cached.sourceTextHash === textHash) {
-    return NextResponse.json({ analysis: cached, cached: true });
+  const profileCached = existingProfile?.resume_analysis as ({ sourceResumeId?: string; sourceTextHash?: string } & Record<string, unknown>) | null;
+  if (profileCached?.sourceResumeId === id && profileCached.sourceTextHash === textHash) {
+    await supabase.from("resume_assets").update({
+      metadata: { ...assetMetadata, analysis_result: profileCached },
+    }).eq("id", id).eq("user_id", user.id);
+    return NextResponse.json({ analysis: profileCached, cached: true });
   }
 
   if (!process.env.GEMINI_FDE_TALENT_HUNT_KEY) {
@@ -123,19 +135,34 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
 
     if (saveError) throw new Error("The validated profile could not be saved.");
 
-    const evidenceRows = parsed.data.skills.map(skill => ({
-      user_id: user.id,
-      claim: `Skill: ${skill.name} (${skill.classification})`,
-      evidence_excerpt: skill.evidence,
-      confidence: skill.classification === "explicit" ? 0.95 : 0.65,
-      verification_status: "partially_verified",
-      metadata: { source_type: "resume", resume_asset_id: id, classification: skill.classification },
-    }));
+    const { data: priorEvidence, error: priorEvidenceError } = await supabase.from("evidence_ledger")
+      .select("claim")
+      .eq("user_id", user.id)
+      .contains("metadata", { resume_asset_id: id });
+    if (priorEvidenceError) throw new Error("Existing resume evidence could not be checked safely.");
+
+    const existingClaims = new Set((priorEvidence ?? []).map(row => row.claim));
+    const evidenceRows = parsed.data.skills
+      .map(skill => ({
+        user_id: user.id,
+        claim: `Skill: ${skill.name} (${skill.classification})`,
+        evidence_excerpt: skill.evidence,
+        confidence: skill.classification === "explicit" ? 0.95 : 0.65,
+        verification_status: "partially_verified",
+        metadata: { source_type: "resume", resume_asset_id: id, classification: skill.classification },
+      }))
+      .filter(row => !existingClaims.has(row.claim));
     if (evidenceRows.length) {
       const { error: evidenceError } = await supabase.from("evidence_ledger").insert(evidenceRows);
-      if (evidenceError) console.error("Resume evidence ledger write failed", evidenceError.message);
+      if (evidenceError) throw new Error("Resume evidence could not be saved.");
     }
-    return NextResponse.json({ analysis });
+
+    const { error: assetCacheError } = await supabase.from("resume_assets").update({
+      metadata: { ...assetMetadata, analysis_result: analysis },
+    }).eq("id", id).eq("user_id", user.id);
+    if (assetCacheError) throw new Error("The per-resume analysis cache could not be saved.");
+
+    return NextResponse.json({ analysis, cached: false });
   } catch (failure) {
     console.error("Resume profile analysis failed", failure instanceof Error ? failure.message : "Unknown error");
     return NextResponse.json({ error: "Could not create a reliable profile from this resume. Please try again." }, { status: 502 });
