@@ -20,7 +20,6 @@ const requiredSignals = /\b(required|must[- ]have|mandatory|essential|minimum re
 function detectSkills(description: string) {
   const required: string[] = [];
   const sentences = description.split(/(?<=[.!?;])\s+|\n+/);
-  const sentences = description.split(/(?<=[.!?;])\\s+|\\n+/);
   for (const term of skillTerms) {
     const matching = sentences.filter(sentence => new RegExp(`(^|[^a-z0-9])${escapeRegex(term)}([^a-z0-9]|$)`, "i").test(sentence));
     if (!matching.length) continue;
