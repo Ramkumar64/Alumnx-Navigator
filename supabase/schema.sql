@@ -175,7 +175,7 @@ returns boolean
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 declare claimed_id uuid;
 begin
   if auth.uid() is null then raise exception 'authentication required'; end if;
@@ -190,7 +190,7 @@ begin
   returning resume_asset_id into claimed_id;
   return claimed_id is not null;
 end;
-$;
+$$;
 revoke execute on function public.claim_resume_analysis(uuid) from public, anon;
 grant execute on function public.claim_resume_analysis(uuid) to authenticated;
 
