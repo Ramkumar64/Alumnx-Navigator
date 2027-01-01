@@ -12,28 +12,35 @@ Alumnx Navigator helps candidates understand their career profile, explore relev
 - **Least-privilege data access:** candidate data is private and scoped to the authenticated user.
 - **Human control:** the agent can discover and explain opportunities; it must not submit job applications.
 
-## Planned stack
+## Stack
 
-- Next.js + TypeScript for the web application and server-side routes.
-- Supabase (PostgreSQL, Auth, Storage) for application data and user identity.
-- pgvector for semantic retrieval over the approved Alumnx Knowledge Base.
-- Google Gemini SDK using the Alumnx-provided gateway for generation and embeddings.
-- Alumnx Jobs MCP for supported job discovery tools.
-- Vercel for deployment.
+- Next.js + TypeScript.
+- Supabase PostgreSQL, Auth, and pgvector.
+- Gemini via the Alumnx-provided gateway.
+- Alumnx Jobs MCP for approved job discovery.
+- Vercel deployment.
 
-These are intended architecture choices. Implementation and verification status will be recorded honestly as work progresses.
+## Implemented
 
-## Security
+- Application shell and server-side Gemini client.
+- Supabase schema for profiles, conversations, messages, evidence ledger, jobs, saved jobs, resume metadata, Knowledge Base sources and chunks.
+- pgvector 1536-dimensional embeddings and bounded similarity-search RPC.
+- Row Level Security enabled across all application tables.
+- Supabase SSR clients, session-refresh middleware, email/password authentication routes.
+- Assistant API requires a verified signed-in user.
 
-Never commit API keys, service-role credentials, access tokens, private MCP URLs, candidate resumes, or other personal data.
+## Not yet complete
 
-Local secrets belong in `.env.local`. The file must be ignored by Git. Production secrets belong in the hosting provider's encrypted environment-variable settings. Only server-side code may read privileged secrets.
+Knowledge Base ingestion, real embeddings, resume processing, job MCP integration, deterministic matching, cross-user negative tests, end-to-end tests, rate limiting and production hardening remain in progress. The schema is initialized, but no real candidate or Knowledge Base data has been imported.
+
+## Setup
+
+1. Copy .env.example to .env.local.
+2. Set the Alumnx Gemini key and Supabase project URL/publishable (legacy anon) key.
+3. Keep service-role credentials server-only. Never expose them in NEXT_PUBLIC variables or commit them.
+4. Configure the Supabase Auth Site URL and redirect allow-list for the deployed domain.
+5. Run npm install, npm run typecheck, npm run lint, and npm run build.
+
+The Supabase bootstrap schema reference is in supabase/schema.sql. See ARCHITECTURE.md, ROADMAP.md, and SECURITY.md.
 
 The Alumnx Gemini gateway logs requests and responses for organisers. Use synthetic or non-confidential test data during development.
-
-## Development status
-
-The repository foundation is being established. Features are not considered complete until implementation, tests, and a deployment check have been recorded.
-Supabase integration setup in progress.
-
-See [ARCHITECTURE.md](./ARCHITECTURE.md), [ROADMAP.md](./ROADMAP.md), and [SECURITY.md](./SECURITY.md).
