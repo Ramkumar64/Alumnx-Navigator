@@ -47,6 +47,7 @@ Status is updated only after implementation and verification.
 
 ## Phase 4 — Product quality
 - [x] Add candidate dashboard, resume upload/profile and manual job evaluation flows
+- [x] Persist private assistant conversations and restore the latest thread with bounded context for follow-up turns
 - [ ] Complete responsive/accessibility review
 - [ ] Conversation history and feedback
 - [x] Add prompt-injection/evidence-safety and deterministic matching regression tests
