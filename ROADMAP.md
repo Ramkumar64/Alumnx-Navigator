@@ -7,20 +7,26 @@ Status is updated only after implementation and verification.
 - [x] Add Next.js/TypeScript application shell
 - [x] Add server-only Gemini client using the Alumnx gateway
 - [x] Add health endpoint and request validation
+- [x] Connect Supabase project and verify environment configuration
 - [ ] Install dependencies and run build/type checks
-- [ ] Connect Supabase project and verify environment configuration
 
 ## Phase 1 — Identity and data
-- [ ] Supabase SSR authentication
-- [ ] User-scoped candidate profile and conversation schema
-- [ ] RLS policies and negative cross-user access tests
-- [ ] Private resume storage and signed access
+- [x] Create PostgreSQL schema for profiles, conversations, messages, evidence, jobs, saved jobs, resumes and Knowledge Base
+- [x] Enable pgvector and add 1536-dimensional embedding storage with HNSW index
+- [x] Enable RLS on all application tables and add owner/public-read policies
+- [x] Add bounded, SECURITY INVOKER vector-search RPC
+- [x] Add Supabase SSR browser/server clients and session-refresh middleware
+- [x] Add email/password sign-up, sign-in, callback and sign-out flows
+- [x] Require authentication on the assistant API
+- [ ] Add negative cross-user access tests
+- [ ] Configure and test Auth email redirect URLs
+- [ ] Add private resume Storage bucket and signed access
 
 ## Phase 2 — Evidence retrieval
 - [ ] Admin-only Knowledge Base ingestion
 - [ ] Heading-aware chunking and source metadata
-- [ ] Gemini embedding generation with gemini-embedding-001
-- [ ] pgvector similarity search
+- [ ] Gemini embedding generation with gemini-embedding-001 (1536 dimensions)
+- [ ] Populate and query pgvector with real source documents
 - [ ] Evidence relevance/sufficiency checks and abstention
 - [ ] Retrieval evaluation set and metrics
 
