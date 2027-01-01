@@ -12,7 +12,7 @@ export default async function DashboardPage() {
   if (error || !user) redirect("/login");
 
   const { data: profile } = await supabase.from("profiles")
-    .select("full_name,headline,location,skills,experience_summary")
+    .select("full_name,headline,location,skills,experience_summary,resume_analysis")
     .eq("user_id", user.id).maybeSingle();
 
   return (
@@ -29,7 +29,8 @@ export default async function DashboardPage() {
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             <article className="rounded-2xl border border-slate-200 p-5"><h2 className="font-bold">Your profile</h2><p className="mt-2 text-sm text-slate-600">{profile?.headline ?? "Your career profile is ready to be created."}</p><p className="mt-3 text-xs text-slate-500">{profile?.skills?.length ? profile.skills.join(", ") : "No skills added yet."}</p></article>
             <article className="rounded-2xl border border-slate-200 p-5"><h2 className="font-bold">Evidence-first intelligence</h2><p className="mt-2 text-sm leading-6 text-slate-600">Your Knowledge Base and job intelligence workspace are being built. Recommendations will appear only when supported by evidence.</p></article>
-            <article className="rounded-2xl border border-slate-200 p-5 md:col-span-2"><h2 className="font-bold">Your resume</h2><p className="mt-2 text-sm text-slate-600">Upload a resume to your private workspace. Only your signed-in account can access the stored file.</p><ResumeUpload /></article>
+            {profile?.resume_analysis && typeof profile.resume_analysis === "object" && "skills" in profile.resume_analysis && Array.isArray(profile.resume_analysis.skills) && profile.resume_analysis.skills.length > 0 && <article className="rounded-2xl border border-slate-200 p-5 md:col-span-2"><p className="text-xs font-bold tracking-widest text-[#3157d5]">RESUME EVIDENCE</p><h2 className="mt-2 text-xl font-bold">What your resume tells us</h2><p className="mt-2 text-sm text-slate-600">Skills below are extracted from your resume. Each has supporting evidence; inferred items are kept separate from explicit ones.</p><div className="mt-5 grid gap-3 sm:grid-cols-2">{profile.resume_analysis.skills.map((skill: { name: string; evidence: string; classification: string }, index: number) => <div key={skill.name + index} className="rounded-xl bg-slate-50 p-4"><div className="flex items-center justify-between gap-2"><span className="font-semibold">{skill.name}</span><span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">{skill.classification}</span></div><p className="mt-2 text-xs leading-5 text-slate-600">{skill.evidence}</p></div>)}</div></article>}
+            <article className="rounded-2xl border border-slate-200 p-5 md:col-span-2"><h2 className="font-bold">Your resume</h2><p className="mt-2 text-sm text-slate-600">Upload a PDF or DOCX to your private workspace. Navigator extracts text and builds an evidence-backed profile. Only your signed-in account can access the stored file.</p><ResumeUpload /></article>
           </div>
         </section>
       </div>
