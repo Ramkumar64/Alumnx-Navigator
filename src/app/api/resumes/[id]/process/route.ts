@@ -32,10 +32,26 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
     .maybeSingle();
 
   if (assetError || !asset) return NextResponse.json({ error: "Resume not found." }, { status: 404 });
-  if (asset.processing_status === "processing") return NextResponse.json({ error: "Resume processing is already in progress." }, { status: 409 });
   if (asset.processing_status === "processed") return NextResponse.json({ error: "Resume has already been processed." }, { status: 409 });
 
-  await supabase.from("resume_assets").update({ processing_status: "processing" }).eq("id", id).eq("user_id", user.id);
+  // Claim processing with one conditional UPDATE so two simultaneous requests
+  // cannot both download and parse the same private file.
+  const { data: claimedAsset, error: claimError } = await supabase
+    .from("resume_assets")
+    .update({ processing_status: "processing" })
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .in("processing_status", ["uploaded", "failed"])
+    .select("id")
+    .maybeSingle();
+
+  if (claimError) {
+    console.error("Resume processing claim failed", claimError.message);
+    return NextResponse.json({ error: "Resume processing is temporarily unavailable. Please try again." }, { status: 503 });
+  }
+  if (!claimedAsset) {
+    return NextResponse.json({ error: "This resume is already being processed or has already been processed." }, { status: 409 });
+  }
 
   try {
     const { data: file, error: downloadError } = await supabase.storage.from("private-resumes").download(asset.storage_path);
