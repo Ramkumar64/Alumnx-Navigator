@@ -6,7 +6,7 @@ type Match = {
   job: { id: string; title: string; company: string; location: string | null; apply_url: string | null };
   match: { eligibilityStatus: "eligible" | "needs_review" | "ineligible"; score: number; matchedRequiredSkills: string[]; missingRequiredSkills: string[]; reasons: string[] };
 };
-type ManualResult = { job: { title: string; company: string; location: string; applyUrl: string | null; detectedRequirements: string[] }; match: Match["match"] };
+type ManualResult = { job: { title: string; company: string; location: string; applyUrl: string | null; detectedRequirements: { required: string[]; preferred: string[] } }; match: Match["match"] };
 
 export function JobWorkspace() {
   const [keyword,setKeyword]=useState("");
@@ -95,7 +95,7 @@ export function JobWorkspace() {
       </form>
     </div>
     {message&&<p role="status" className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{message}</p>}
-    {manualResult&&<div className="mt-4"><p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Manual evaluation · detected skills: {manualResult.job.detectedRequirements.join(", ")||"None detected"}</p><ResultCard title={manualResult.job.title} company={manualResult.job.company} location={manualResult.job.location} applyUrl={manualResult.job.applyUrl} match={manualResult.match}/><p className="mt-2 text-[11px] text-slate-500">Skill detection is a heuristic. Review the detected requirements and score before making a decision.</p></div>}
+    {manualResult&&<div className="mt-4"><p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Manual evaluation · required: {manualResult.job.detectedRequirements.required.join(", ")||"None detected"} · preferred: {manualResult.job.detectedRequirements.preferred.join(", ")||"None detected"}</p><ResultCard title={manualResult.job.title} company={manualResult.job.company} location={manualResult.job.location} applyUrl={manualResult.job.applyUrl} match={manualResult.match}/><p className="mt-2 text-[11px] text-slate-500">Skill classification is heuristic: neutral mentions default to required, while preferred wording is detected from the same sentence. Review both lists and the score before making a decision.</p></div>}
     {matches.length>0&&<div className="mt-4 grid gap-3">{matches.map(item=><ResultCard key={item.job.id} title={item.job.title} company={item.job.company} location={item.job.location} applyUrl={item.job.apply_url} match={item.match}/>)}</div>}
   </div>;
 }
