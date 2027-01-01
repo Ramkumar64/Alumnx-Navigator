@@ -67,6 +67,7 @@ export function CareerAssistant() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "The assistant could not answer.");
+      if (typeof data.conversationId === "string") setConversationId(data.conversationId);
       setMessages(current => [...current, {
         role: "assistant",
         content: data.answer ?? "I could not generate a response. Please try again.",
