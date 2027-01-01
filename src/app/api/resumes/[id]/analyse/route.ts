@@ -111,6 +111,19 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
     }, { onConflict: "user_id" });
 
     if (saveError) throw new Error("The validated profile could not be saved.");
+
+    const evidenceRows = parsed.data.skills.map(skill => ({
+      user_id: user.id,
+      claim: `Skill: ${skill.name} (${skill.classification})`,
+      evidence_excerpt: skill.evidence,
+      confidence: skill.classification === "explicit" ? 0.95 : 0.65,
+      verification_status: "partially_verified",
+      metadata: { source_type: "resume", resume_asset_id: id, classification: skill.classification },
+    }));
+    if (evidenceRows.length) {
+      const { error: evidenceError } = await supabase.from("evidence_ledger").insert(evidenceRows);
+      if (evidenceError) console.error("Resume evidence ledger write failed", evidenceError.message);
+    }
     return NextResponse.json({ analysis });
   } catch (failure) {
     console.error("Resume profile analysis failed", failure instanceof Error ? failure.message : "Unknown error");
