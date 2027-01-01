@@ -8,7 +8,7 @@ Status is updated only after implementation and verification.
 - [x] Add server-only Gemini client using the Alumnx gateway
 - [x] Add health endpoint and request validation
 - [x] Connect Supabase project and verify environment configuration
-- [x] Install dependencies and pass CI typecheck, lint, unit tests and production build (verified on recent commits)
+- [x] Install dependencies and pass CI typecheck, lint, unit tests and production build (latest develop head verified green on 2027-01-02)
 
 ## Phase 1 — Identity and data
 - [x] Create PostgreSQL schema for profiles, conversations, messages, evidence, jobs, saved jobs, resumes and Knowledge Base
@@ -38,6 +38,7 @@ Status is updated only after implementation and verification.
 
 ## Phase 3 — Career intelligence
 - [x] Add PDF/DOCX extraction and explicit/inferred/not-mentioned profile analysis
+- [x] Preserve candidate-edited profile fields during resume re-analysis with regression tests
 - [x] Job keyword discovery adapter for approved Alumnx MCP tool (connection pending organiser endpoint/token)
 - [x] Deterministic eligibility and job-match scoring for jobs already in Navigator database
 - [x] Explainable score reasons and resume evidence ledger
