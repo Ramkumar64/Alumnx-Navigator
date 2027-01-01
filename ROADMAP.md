@@ -8,7 +8,7 @@ Status is updated only after implementation and verification.
 - [x] Add server-only Gemini client using the Alumnx gateway
 - [x] Add health endpoint and request validation
 - [x] Connect Supabase project and verify environment configuration
-- [ ] Install dependencies and run build/type checks
+- [x] Install dependencies and pass CI typecheck, lint, unit tests and production build (verified on recent commits)
 
 ## Phase 1 — Identity and data
 - [x] Create PostgreSQL schema for profiles, conversations, messages, evidence, jobs, saved jobs, resumes and Knowledge Base
@@ -25,27 +25,30 @@ Status is updated only after implementation and verification.
 - [x] Add regression tests for job scoring and evidence-safety invariants
 - [ ] Add negative cross-user access tests
 - [ ] Configure and test Auth email redirect URLs
-- [ ] Add private resume Storage bucket and signed access
+- [x] Configure private resume Storage bucket and owner-scoped upload/download via authenticated server routes
 
 ## Phase 2 — Evidence retrieval
-- [ ] Admin-only Knowledge Base ingestion
-- [ ] Heading-aware chunking and source metadata
-- [ ] Gemini embedding generation with gemini-embedding-001 (1536 dimensions)
-- [ ] Populate and query pgvector with real source documents
-- [ ] Evidence relevance/sufficiency checks and abstention
+- [x] Add admin-only Knowledge Base ingestion workflow
+- [x] Add page-aware chunking and source metadata
+- [x] Add Gemini embedding generation with gemini-embedding-001 (1536 dimensions)
+- [x] Ingest the two official Alumnx source documents and query published chunks with pgvector
+- [x] Add similarity threshold, evidence-aware abstention and citation validation
 - [ ] Retrieval evaluation set and metrics
 
 ## Phase 3 — Career intelligence
-- [ ] Resume extraction with explicit/inferred/not-provided distinctions
+- [x] Add PDF/DOCX extraction and explicit/inferred/not-mentioned profile analysis
 - [x] Job keyword discovery adapter for approved Alumnx MCP tool (connection pending organiser endpoint/token)
 - [x] Deterministic eligibility and job-match scoring for jobs already in Navigator database
 - [x] Explainable score reasons and resume evidence ledger
-- [ ] Tool failure and stale-result handling
+- [x] Add explicit unavailable state when organiser Jobs MCP endpoint/token are not configured
+- [ ] Add broader stale-result and retry handling
 
 ## Phase 4 — Product quality
-- [ ] Complete candidate dashboard and responsive UX
+- [x] Add candidate dashboard, resume upload/profile and manual job evaluation flows
+- [ ] Complete responsive/accessibility review
 - [ ] Conversation history and feedback
-- [ ] Security, prompt-injection and regression tests
+- [x] Add prompt-injection/evidence-safety and deterministic matching regression tests
+- [ ] Add cross-user negative access and browser end-to-end tests
 - [ ] Usage/cost tracking and rate limiting
 - [ ] Accessibility and performance review
 
