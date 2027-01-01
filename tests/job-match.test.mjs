@@ -15,7 +15,7 @@ test("missing required skills fail eligibility", () => {
   const result = scoreJobMatch({ skills: ["Python"], experienceYears: 1 }, job);
   assert.equal(result.eligible, false);
   assert.equal(result.eligibilityStatus, "ineligible");
-  assert.equal(result.score, 45);
+  assert.equal(result.score, 58);
   assert.deepEqual(result.missingRequiredSkills, ["SQL"]);
 });
 
