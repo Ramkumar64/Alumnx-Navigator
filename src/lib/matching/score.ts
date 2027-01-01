@@ -20,6 +20,7 @@ export type Job = {
 export type MatchResult = {
   jobId: string;
   eligible: boolean;
+  eligibilityStatus: "eligible" | "needs_review" | "ineligible";
   score: number;
   matchedRequiredSkills: string[];
   missingRequiredSkills: string[];
@@ -28,7 +29,15 @@ export type MatchResult = {
   weights: { requiredSkills: number; preferredSkills: number; experience: number; location: number };
 };
 
-const normalize = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9+#.]+/g, " ");
+const aliases: Record<string, string> = {
+  js: "javascript", "node": "node.js", nodejs: "node.js",
+  postgres: "postgresql", postgresql: "postgresql",
+  py: "python", "ml": "machine learning",
+};
+const normalize = (value: string) => {
+  const cleaned = value.trim().toLowerCase().replace(/[^a-z0-9+#.]+/g, " ").trim();
+  return aliases[cleaned] ?? cleaned;
+};
 const overlap = (a: string, b: string) => normalize(a) === normalize(b);
 
 export function scoreJobMatch(candidate: CandidateProfile, job: Job): MatchResult {
@@ -38,15 +47,20 @@ export function scoreJobMatch(candidate: CandidateProfile, job: Job): MatchResul
   const matchedPreferredSkills = (job.preferredSkills ?? []).filter(preferred => candidateSkills.some(skill => overlap(skill, preferred)));
 
   const experienceKnown = typeof candidate.experienceYears === "number" && Number.isFinite(candidate.experienceYears) && candidate.experienceYears >= 0;
+  const hasExperienceBounds = job.experienceMin != null || job.experienceMax != null;
   const experienceEligible = !experienceKnown || (
     (job.experienceMin == null || candidate.experienceYears! >= job.experienceMin) &&
     (job.experienceMax == null || candidate.experienceYears! <= job.experienceMax)
   );
-  const eligible = experienceEligible && missingRequiredSkills.length === 0;
+  const missingSkills = missingRequiredSkills.length > 0;
+  const needsReview = !experienceKnown && hasExperienceBounds;
+  const eligibilityStatus = missingSkills || (experienceKnown && !experienceEligible)
+    ? "ineligible" : needsReview ? "needs_review" : "eligible";
+  const eligible = eligibilityStatus === "eligible";
 
   const requiredScore = job.requiredSkills.length ? matchedRequiredSkills.length / job.requiredSkills.length : 1;
   const preferredScore = job.preferredSkills?.length ? matchedPreferredSkills.length / job.preferredSkills.length : 1;
-  const experienceScore = !experienceKnown || experienceEligible ? 1 : 0;
+  const experienceScore = !experienceKnown ? 0.5 : experienceEligible ? 1 : 0;
   const locationScore = !job.locations?.length || !candidate.preferredLocations?.length
     ? 1
     : job.locations.some(location => candidate.preferredLocations!.some(preferred => overlap(location, preferred))) ? 1 : 0.5;
@@ -55,8 +69,8 @@ export function scoreJobMatch(candidate: CandidateProfile, job: Job): MatchResul
   const rawScore = requiredScore * weights.requiredSkills + preferredScore * weights.preferredSkills +
     experienceScore * weights.experience + locationScore * weights.location;
   const reasons = [
-    missingRequiredSkills.length ? `Missing required skills: ${missingRequiredSkills.join(", ")}.` : "All listed required skills are supported by the candidate profile.",
-    !experienceKnown ? "Candidate experience is not quantified; experience eligibility needs confirmation." :
+    missingSkills ? `Missing required skills: ${missingRequiredSkills.join(", ")}.` : "All listed required skills are supported by the candidate profile.",
+    !experienceKnown ? (hasExperienceBounds ? "Candidate experience is not quantified; eligibility needs manual confirmation." : "No experience requirement is stated.") :
       experienceEligible ? "Candidate experience is within the stated range." : "Candidate experience is outside the stated range.",
     locationScore < 1 ? "Preferred location does not exactly match the listed job locations." : "Location is compatible or no location preference was supplied.",
   ];
@@ -64,7 +78,8 @@ export function scoreJobMatch(candidate: CandidateProfile, job: Job): MatchResul
   return {
     jobId: job.id,
     eligible,
-    score: eligible ? Math.round(rawScore * 100) : 0,
+    eligibilityStatus,
+    score: Math.round(rawScore * 100),
     matchedRequiredSkills,
     missingRequiredSkills,
     matchedPreferredSkills,
