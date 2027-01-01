@@ -12,12 +12,12 @@ const starters = [
 ];
 
 function renderInline(text: string): ReactNode[] {
-  const pattern = /(\\*\\*.*?\\*\\*|\\*.*?\\*|`[^`]+`|\\[[^\\]]+\\]\\(https?:\\/\\/[^)]+\\))/g;
+  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
   return text.split(pattern).filter(Boolean).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
     if (part.startsWith("`") && part.endsWith("`")) return <code key={index} className="rounded bg-slate-100 px-1 py-0.5 text-[.9em]">{part.slice(1, -1)}</code>;
-    const link = part.match(/^\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)$/);
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
     if (link) return <a key={index} href={link[2]} target="_blank" rel="noreferrer" className="font-semibold text-[#3157d5] underline underline-offset-2">{link[1]}</a>;
     return part;
   });
