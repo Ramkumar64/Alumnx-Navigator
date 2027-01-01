@@ -1,4 +1,5 @@
-import "dotenv/config";
+try { process.loadEnvFile(".env.local"); } catch { /* CI or shell environment may provide variables directly. */ }
+try { process.loadEnvFile(".env"); } catch { /* Optional local fallback. */ }
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -23,6 +24,7 @@ const MAX_CHARS = 2400;
 const OVERLAP = 320;
 const EMBEDDING_MODEL = "gemini-embedding-001";
 const DIMENSIONS = 1536;
+let lastEmbeddingRequestAt = 0;
 
 function splitPage(text, pageNumber) {
   const paragraphs = text.replace(/\r/g, "").split(/\n\s*\n/).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean);
@@ -65,6 +67,9 @@ async function readPdfPages(filePath) {
 }
 
 async function embedBatch(texts) {
+  const waitMs = Math.max(0, 2100 - (Date.now() - lastEmbeddingRequestAt));
+  if (waitMs) await new Promise(resolve => setTimeout(resolve, waitMs));
+  lastEmbeddingRequestAt = Date.now();
   const response = await ai.models.embedContent({
     model: EMBEDDING_MODEL,
     contents: texts,
@@ -102,7 +107,6 @@ async function ingest(fileName, title, sourceType, canonicalUrl) {
 
   const rows = [];
   for (let start = 0; start < chunks.length; start += 100) {
-    if (start > 0) await new Promise(resolve => setTimeout(resolve, 2100));
     const batch = chunks.slice(start, start + 100);
     const vectors = await embedBatch(batch.map(chunk => chunk.content));
     batch.forEach((chunk, index) => rows.push({
