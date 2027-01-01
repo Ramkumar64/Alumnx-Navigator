@@ -3,7 +3,9 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { scoreJobMatch } from "@/lib/matching/score";
 
-const schema = z.object({ preferredLocations: z.array(z.string().min(1).max(100)).max(20).default([]) });
+const schema = z.object({ preferredLocations: z.array(z.string().trim().min(1).max(100)).max(20).default([]) });
+
+type Requirement = { skill?: string; name?: string; required?: boolean };
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -25,15 +27,18 @@ export async function POST(request: NextRequest) {
   const analysis = profile.resume_analysis && typeof profile.resume_analysis === "object" ? profile.resume_analysis as { skills?: Array<{ name?: string; classification?: string }> } : {};
   const skills = [...new Set([...(profile.skills ?? []), ...(analysis.skills ?? []).filter(skill => skill.classification === "explicit").map(skill => skill.name ?? "")].filter(Boolean))];
   const results = (jobs ?? []).map(job => {
-    const req = Array.isArray(job.requirements) ? job.requirements as Array<{ skill?: string; name?: string; required?: boolean }> : [];
+    const req: Requirement[] = Array.isArray(job.requirements) ? job.requirements as Requirement[] : [];
     const requiredSkills = req.filter(item => item.required !== false).map(item => item.skill ?? item.name ?? "").filter(Boolean);
     const preferredSkills = req.filter(item => item.required === false).map(item => item.skill ?? item.name ?? "").filter(Boolean);
-    const locations = (job.location ?? "").split(/[,/|]/).map(x => x.trim()).filter(Boolean);
+    const locations: string[] = (job.location ?? "").split(/[,/|]/).map((part: string) => part.trim()).filter(Boolean);
     return { job, match: scoreJobMatch({ skills, preferredLocations: parsed.data.preferredLocations }, {
       id: job.id, title: job.title, company: job.company, requiredSkills, preferredSkills,
       experienceMin: job.experience_min, experienceMax: job.experience_max, locations, applyUrl: job.apply_url,
     }) };
-  }).sort((a, b) => Number(b.match.eligible) - Number(a.match.eligible) || b.match.score - a.match.score);
+  }).sort((a, b) => {
+    const rank = { eligible: 0, needs_review: 1, ineligible: 2 };
+    return rank[a.match.eligibilityStatus] - rank[b.match.eligibilityStatus] || b.match.score - a.match.score;
+  });
 
-  return NextResponse.json({ matches: results, source: "jobs_table", note: "Results include only jobs already present in the Navigator database. No external MCP search is performed by this endpoint." });
+  return NextResponse.json({ matches: results, source: "jobs_table", note: "Only jobs already present in Navigator are scored. External MCP search results are not automatically imported." });
 }
