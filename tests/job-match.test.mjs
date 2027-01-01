@@ -39,6 +39,22 @@ test("known skill aliases match only documented canonical equivalents", () => {
   assert.equal(result.missingRequiredSkills.length, 0);
 });
 
+test("matching is deterministic for identical profile and job inputs", () => {
+  const candidate = { skills: ["Python", "SQL"], experienceYears: 1, preferredLocations: ["Chennai"] };
+  const first = scoreJobMatch(candidate, job);
+  const second = scoreJobMatch(candidate, job);
+  assert.deepEqual(second, first);
+});
+
+test("location mismatch is disclosed without silently failing eligibility", () => {
+  const result = scoreJobMatch(
+    { skills: ["Python", "SQL"], experienceYears: 1, preferredLocations: ["Bengaluru"] },
+    job,
+  );
+  assert.equal(result.eligibilityStatus, "eligible");
+  assert.ok(result.reasons.some(reason => reason.includes("does not exactly match")));
+});
+
 test("empty required skills do not divide by zero", () => {
   const result = scoreJobMatch({ skills: [], experienceYears: 1 }, { ...job, requiredSkills: [], preferredSkills: [] });
   assert.equal(result.score, 100);
