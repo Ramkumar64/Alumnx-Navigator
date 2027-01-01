@@ -34,5 +34,6 @@ The Alumnx Gemini gateway logs requests and responses for organisers. Use synthe
 ## Development status
 
 The repository foundation is being established. Features are not considered complete until implementation, tests, and a deployment check have been recorded.
+Supabase integration setup in progress.
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md), [ROADMAP.md](./ROADMAP.md), and [SECURITY.md](./SECURITY.md).
