@@ -30,6 +30,7 @@ Alumnx Navigator helps candidates understand their career profile, explore relev
 - Evidence-ledger writes check existing claims for the same resume before inserting.
 - Resume extraction uses an atomic conditional claim to prevent duplicate concurrent processing; text normalization is bounded and regression-tested.
 - Profile edits preserve the original resume-analysis evidence instead of overwriting hidden analysis fields.
+- Resume re-analysis preserves candidate-edited name, headline, location and experience summary; explicit resume skills are merged without promoting inferred skills into confirmed matching skills. Regression tests cover both preservation and initial profile population.
 - Official Alumnx company/program and FDE Talent Hunt participant-guide PDFs have been ingested into the Knowledge Base (29 page-aware chunks across the two sources).
 - Gemini query embeddings and pgvector retrieval return source title, section, page, similarity and citation IDs; the assistant abstains from Alumnx-specific claims when retrieval provides no evidence.
 - Assistant evidence citations are checked against the retrieved evidence set, and source cards link to the original official document when a URL is available.
