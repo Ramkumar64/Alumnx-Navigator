@@ -94,3 +94,17 @@ test("experience minimum and maximum boundaries are inclusive", () => {
     assert.equal(result.eligibilityStatus, "eligible");
   }
 });
+
+
+test("score breakdown exposes each component independently", () => {
+  const result = scoreJobMatch(
+    { skills: ["Python", "SQL", "Docker"], experienceYears: 1, preferredLocations: ["Chennai"] },
+    job,
+  );
+  assert.deepEqual(result.breakdown, {
+    requiredSkills: 100,
+    preferredSkills: 100,
+    experience: 100,
+    location: 100,
+  });
+});
