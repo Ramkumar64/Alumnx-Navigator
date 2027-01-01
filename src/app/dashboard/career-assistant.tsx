@@ -62,7 +62,7 @@ export function CareerAssistant() {
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ message, conversationId: conversationId || undefined }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "The assistant could not answer.");
