@@ -23,7 +23,8 @@ Status is updated only after implementation and verification.
 - [x] Add deterministic job-match scoring with hard required-skill and experience eligibility gates
 - [x] Add authenticated job-keyword MCP adapter for the approved search_jobs_by_keyword tool (live endpoint credentials/schema still require verification)
 - [x] Add regression tests for job scoring and evidence-safety invariants
-- [ ] Add negative cross-user access tests
+- [x] Add pgTAP cross-user isolation coverage for profiles, resumes, conversations, messages, evidence, saved jobs and resume-analysis locks (execution pending)
+- [ ] Verify private Storage object isolation with two authenticated users
 - [ ] Configure and test Auth email redirect URLs
 - [x] Configure private resume Storage bucket and owner-scoped upload/download via authenticated server routes
 
@@ -48,7 +49,7 @@ Status is updated only after implementation and verification.
 - [ ] Complete responsive/accessibility review
 - [ ] Conversation history and feedback
 - [x] Add prompt-injection/evidence-safety and deterministic matching regression tests
-- [ ] Add cross-user negative access and browser end-to-end tests
+- [ ] Add full cross-user negative API and browser end-to-end tests
 - [ ] Usage/cost tracking and rate limiting
 - [ ] Accessibility and performance review
 
