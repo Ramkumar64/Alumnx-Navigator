@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, ReactNode, useState } from "react";
 
 type Source = { id: string; title: string; section: string; page: number | null; url: string | null; similarity: number };
 type Message = { role: "user" | "assistant"; content: string; sources?: Source[]; evidenceSufficient?: boolean };
@@ -10,6 +10,42 @@ const starters = [
   "Summarise Alumnx AI Labs and its programme from the official overview.",
   "What information is missing from the documents that I should confirm with the organisers?",
 ];
+
+function renderInline(text: string): ReactNode[] {
+  const pattern = /(\\*\\*[^*]+\\*\\*|\\*[^*]+\\*|\`[^\`]+\`|\\[[^\\]]+\\]\\(https?:\\/\\/[^)]+\\))/g;
+  return text.split(pattern).filter(Boolean).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={index} className="rounded bg-slate-100 px-1 py-0.5 text-[.9em]">{part.slice(1, -1)}</code>;
+    const link = part.match(/^\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)$/);
+    if (link) return <a key={index} href={link[2]} target="_blank" rel="noreferrer" className="font-semibold text-[#3157d5] underline underline-offset-2">{link[1]}</a>;
+    return part;
+  });
+}
+
+function MessageBody({ content }: { content: string }) {
+  const lines = content.replace(/\\\\([*#_:[\\]\\-])/g, "$1").replace(/&#x20;/g, " ").split("\\n");
+  const blocks: ReactNode[] = [];
+  let list: string[] = [];
+  const flush = () => {
+    if (list.length) {
+      blocks.push(<ul key={blocks.length} className="my-2 list-disc space-y-1 pl-5">{list.map((item, index) => <li key={index}>{renderInline(item)}</li>)}</ul>);
+      list = [];
+    }
+  };
+  lines.forEach((raw, index) => {
+    const line = raw.trim();
+    if (!line) { flush(); return; }
+    const heading = line.match(/^#{1,3}\\s+(.+)$/);
+    const bullet = line.match(/^(?:[-*]\\s+|\\d+\\.\\s+)(.+)$/);
+    if (bullet) { list.push(bullet[1]); return; }
+    flush();
+    if (heading) blocks.push(<h3 key={index} className="mb-1 mt-3 font-bold text-slate-900">{renderInline(heading[1])}</h3>);
+    else blocks.push(<p key={index} className="my-1">{renderInline(line)}</p>);
+  });
+  flush();
+  return <div className="text-sm leading-6">{blocks}</div>;
+}
 
 export function CareerAssistant() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -60,20 +96,17 @@ export function CareerAssistant() {
         </div>
         <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Source-aware</span>
       </div>
-
       {messages.length === 0 ? (
         <div className="mt-5 grid gap-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Try asking</p>
-          {starters.map(prompt => (
-            <button key={prompt} type="button" disabled={busy} onClick={() => void sendMessage(prompt)} className="rounded-xl border border-slate-200 px-4 py-3 text-left text-sm text-slate-700 transition hover:border-[#3157d5] hover:bg-blue-50 disabled:opacity-50">{prompt}</button>
-          ))}
+          {starters.map(prompt => <button key={prompt} type="button" disabled={busy} onClick={() => void sendMessage(prompt)} className="rounded-xl border border-slate-200 px-4 py-3 text-left text-sm text-slate-700 transition hover:border-[#3157d5] hover:bg-blue-50 disabled:opacity-50">{prompt}</button>)}
         </div>
       ) : (
         <div className="mt-5 max-h-[560px] space-y-4 overflow-y-auto rounded-xl bg-slate-50 p-3 sm:p-4" aria-live="polite">
           {messages.map((message, index) => (
-            <div key={index} className={message.role === "user" ? "ml-6 rounded-2xl rounded-br-sm bg-[#3157d5] p-4 text-sm leading-6 text-white" : "mr-3 rounded-2xl rounded-bl-sm border border-slate-200 bg-white p-4"}>
+            <div key={index} className={message.role === "user" ? "ml-6 rounded-2xl rounded-br-sm bg-[#3157d5] p-4 text-white" : "mr-3 rounded-2xl rounded-bl-sm border border-slate-200 bg-white p-4"}>
               <p className="mb-2 text-[10px] font-bold uppercase tracking-widest opacity-70">{message.role === "user" ? "You" : "Navigator"}</p>
-              <p className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</p>
+              {message.role === "user" ? <p className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</p> : <MessageBody content={message.content} />}
               {message.role === "assistant" && (
                 <div className="mt-4 border-t border-slate-100 pt-3">
                   {message.evidenceSufficient && message.sources?.length ? (
@@ -89,9 +122,7 @@ export function CareerAssistant() {
                         ))}
                       </div>
                     </>
-                  ) : (
-                    <p className="text-xs leading-5 text-amber-700">No sufficiently relevant Alumnx document evidence was retrieved for this answer. Treat any general guidance as separate from official Alumnx information.</p>
-                  )}
+                  ) : <p className="text-xs leading-5 text-amber-700">No sufficiently relevant Alumnx document evidence was retrieved for this answer. Treat any general guidance as separate from official Alumnx information.</p>}
                 </div>
               )}
             </div>
@@ -99,7 +130,6 @@ export function CareerAssistant() {
           {busy && <div className="mr-8 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">Navigator is checking the evidence and preparing an answer…</div>}
         </div>
       )}
-
       {error && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="navigator-question">Your question</label>
