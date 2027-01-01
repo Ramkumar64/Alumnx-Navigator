@@ -28,6 +28,12 @@ Alumnx Navigator helps candidates understand their career profile, explore relev
 - SHA-256 source-text hashing and per-resume analysis cache to avoid repeat model calls for unchanged uploads.
 - Database-backed resume-analysis claim with expiry to prevent concurrent duplicate model calls; RLS restricts claim records to their owner.
 - Evidence-ledger writes check existing claims for the same resume before inserting.
+- Resume extraction uses an atomic conditional claim to prevent duplicate concurrent processing; text normalization is bounded and regression-tested.
+- Profile edits preserve the original resume-analysis evidence instead of overwriting hidden analysis fields.
+- Official Alumnx company/program and FDE Talent Hunt participant-guide PDFs have been ingested into the Knowledge Base (29 page-aware chunks across the two sources).
+- Gemini query embeddings and pgvector retrieval return source title, section, page, similarity and citation IDs; the assistant abstains from Alumnx-specific claims when retrieval provides no evidence.
+- Assistant evidence citations are checked against the retrieved evidence set, and source cards link to the original official document when a URL is available.
+- Manual job-description evaluation distinguishes required and preferred skills and exposes a weighted score breakdown; it does not claim the job listing is independently verified.
 - Deterministic weighted job matching with explicit eligible / needs-review / ineligible outcomes and regression tests.
 - Alumnx keyword-search MCP adapter using the approved search tool name, behind an authenticated API route. Live MCP connectivity still requires the organiser-provided endpoint and token.
 - GitHub Actions CI for typecheck, lint, tests and production build.
@@ -35,8 +41,8 @@ Alumnx Navigator helps candidates understand their career profile, explore relev
 ## Remaining work and integration limits
 
 - Live Jobs MCP endpoint/schema verification and normalized job ingestion are pending; search results are not yet automatically imported into the jobs table.
-- Knowledge Base ingestion, embedding generation and retrieval evaluation remain incomplete.
-- Cross-user negative tests, full browser end-to-end tests, request rate limiting and deployed production smoke tests remain to be completed.
+- Knowledge Base ingestion, embedding generation and retrieval are implemented for the two official source documents; a broader retrieval-quality evaluation set and relevance tuning remain outstanding.
+- Cross-user negative tests, full browser end-to-end tests, request rate limiting, deployed production smoke tests and end-to-end verification of the latest changes remain outstanding.
 - No job applications are submitted by the agent.
 - The product must not present resume extraction as independent verification or infer missing candidate facts.
 
