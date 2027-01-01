@@ -53,9 +53,10 @@ export async function retrieveKnowledgeEvidence(
     source_filter: null,
   });
   if (error) throw new Error("Knowledge Base vector search failed.");
-  return (data ?? [])
-    .filter(row => Number.isFinite(row.similarity) && row.similarity >= KNOWLEDGE_MIN_SIMILARITY)
-    .map(row => ({
+  const rows = (data ?? []) as RetrievalRow[];
+  return rows
+    .filter((row: RetrievalRow) => Number.isFinite(row.similarity) && row.similarity >= KNOWLEDGE_MIN_SIMILARITY)
+    .map((row: RetrievalRow) => ({
       chunkId: row.chunk_id,
       sourceId: row.source_id,
       content: row.content,
