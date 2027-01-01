@@ -19,6 +19,7 @@ const preferredSignals = /\b(preferred|nice[- ]to[- ]have|desirable|a plus|bonus
 const requiredSignals = /\b(required|must[- ]have|mandatory|essential|minimum requirement)\b/i;
 function detectSkills(description: string) {
   const required: string[] = [];
+  const preferred: string[] = [];
   const sentences = description.split(/(?<=[.!?;])\s+|\n+/);
   for (const term of skillTerms) {
     const matching = sentences.filter(sentence => new RegExp(`(^|[^a-z0-9])${escapeRegex(term)}([^a-z0-9]|$)`, "i").test(sentence));
