@@ -4,6 +4,7 @@ import { getGeminiClient, GEMINI_MODEL } from "@/lib/ai/gemini";
 import { NAVIGATOR_SYSTEM_INSTRUCTION } from "@/lib/ai/system-prompt";
 import { createClient } from "@/lib/supabase/server";
 import { formatKnowledgeEvidence, retrieveKnowledgeEvidence } from "@/lib/knowledge/retrieve";
+import { sanitizeEvidenceCitations } from "@/lib/knowledge/citations";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({ message: z.string().trim().min(1).max(4000) });
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
       config: { systemInstruction: NAVIGATOR_SYSTEM_INSTRUCTION, maxOutputTokens: 900, temperature: 0.2 },
     });
     return NextResponse.json({
-      answer: response.text ?? "I could not generate a response. Please try again.",
+      answer: sanitizeEvidenceCitations(response.text ?? "I could not generate a response. Please try again.", evidence.length),
       sources: evidence.map((item, index) => ({ id: "E" + (index + 1), title: item.sourceTitle, section: item.sectionPath.join(" > "), page: item.pageNumber, url: item.sourceUrl, similarity: item.similarity })),
       evidenceSufficient: evidence.length > 0,
     });
