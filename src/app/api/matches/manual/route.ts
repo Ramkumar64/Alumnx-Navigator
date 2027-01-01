@@ -24,8 +24,8 @@ function detectSkills(description: string) {
   for (const term of skillTerms) {
     const matching = sentences.filter(sentence => new RegExp(`(^|[^a-z0-9])${escapeRegex(term)}([^a-z0-9]|$)`, "i").test(sentence));
     if (!matching.length) continue;
-    if (matching.some(sentence => preferredSignals.test(sentence))) preferred.push(term);
-    else if (matching.some(sentence => requiredSignals.test(sentence))) required.push(term);
+    if (matching.some(sentence => requiredSignals.test(sentence))) required.push(term);
+    else if (matching.some(sentence => preferredSignals.test(sentence))) preferred.push(term);
     else required.push(term);
   }
   return { required, preferred };
