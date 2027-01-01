@@ -59,3 +59,38 @@ test("empty required skills do not divide by zero", () => {
   const result = scoreJobMatch({ skills: [], experienceYears: 1 }, { ...job, requiredSkills: [], preferredSkills: [] });
   assert.equal(result.score, 100);
 });
+
+
+test("preferred skill gaps do not make an otherwise qualified candidate ineligible", () => {
+  const result = scoreJobMatch(
+    { skills: ["Python", "SQL"], experienceYears: 1, preferredLocations: ["Chennai"] },
+    { ...job, preferredSkills: ["Docker", "Kubernetes"] },
+  );
+  assert.equal(result.eligibilityStatus, "eligible");
+  assert.deepEqual(result.matchedPreferredSkills, []);
+  assert.deepEqual(result.missingRequiredSkills, []);
+});
+
+test("preferred skills contribute to score when the candidate has them", () => {
+  const withoutPreferred = scoreJobMatch(
+    { skills: ["Python", "SQL"], experienceYears: 1, preferredLocations: ["Chennai"] },
+    job,
+  );
+  const withPreferred = scoreJobMatch(
+    { skills: ["Python", "SQL", "Docker"], experienceYears: 1, preferredLocations: ["Chennai"] },
+    job,
+  );
+  assert.equal(withPreferred.eligibilityStatus, "eligible");
+  assert.ok(withPreferred.score > withoutPreferred.score);
+  assert.deepEqual(withPreferred.matchedPreferredSkills, ["Docker"]);
+});
+
+test("experience minimum and maximum boundaries are inclusive", () => {
+  for (const experienceYears of [0, 2]) {
+    const result = scoreJobMatch(
+      { skills: ["Python", "SQL"], experienceYears, preferredLocations: ["Chennai"] },
+      job,
+    );
+    assert.equal(result.eligibilityStatus, "eligible");
+  }
+});
