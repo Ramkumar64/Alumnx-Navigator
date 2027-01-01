@@ -19,11 +19,28 @@ export async function PATCH(request: NextRequest) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Profile fields are invalid or too long." }, { status: 400 });
 
-  const { data, error: saveError } = await supabase.from("profiles").upsert({
-    user_id: user.id, full_name: parsed.data.fullName, headline: parsed.data.headline,
-    location: parsed.data.location, skills: [...new Set(parsed.data.skills)],
+  const fields = {
+    full_name: parsed.data.fullName,
+    headline: parsed.data.headline,
+    location: parsed.data.location,
+    skills: [...new Set(parsed.data.skills)],
     experience_summary: parsed.data.experienceSummary,
-  }, { onConflict: "user_id" }).select("user_id,full_name,headline,location,skills,experience_summary").single();
+  };
+
+  // Update only editable profile fields. An upsert can reset omitted columns
+  // such as resume_analysis, so preserve the evidence-backed resume record.
+  const { data: existing, error: lookupError } = await supabase.from("profiles")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (lookupError) return NextResponse.json({ error: "Could not load your profile for saving." }, { status: 502 });
+
+  const saveQuery = existing
+    ? supabase.from("profiles").update(fields).eq("user_id", user.id)
+    : supabase.from("profiles").insert({ user_id: user.id, ...fields });
+  const { data, error: saveError } = await saveQuery
+    .select("user_id,full_name,headline,location,skills,experience_summary")
+    .single();
   if (saveError || !data) return NextResponse.json({ error: "Could not save your profile." }, { status: 500 });
   return NextResponse.json({ profile: data });
 }
