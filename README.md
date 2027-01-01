@@ -22,16 +22,23 @@ Alumnx Navigator helps candidates understand their career profile, explore relev
 
 ## Implemented
 
-- Application shell and server-side Gemini client.
-- Supabase schema for profiles, conversations, messages, evidence ledger, jobs, saved jobs, resume metadata, Knowledge Base sources and chunks.
-- pgvector 1536-dimensional embeddings and bounded similarity-search RPC.
-- Row Level Security enabled across all application tables.
-- Supabase SSR clients, session-refresh middleware, email/password authentication routes.
-- Assistant API requires a verified signed-in user.
+- Supabase SSR authentication and authenticated dashboard.
+- Private PDF/DOCX resume upload with per-user storage paths, size/type validation and text extraction. Scanned/image-only PDFs are intentionally unsupported.
+- Structured Gemini resume extraction with evidence excerpts and explicit/inferred skill separation.
+- SHA-256 source-text hashing and per-resume analysis cache to avoid repeat model calls for unchanged uploads.
+- Database-backed resume-analysis claim with expiry to prevent concurrent duplicate model calls; RLS restricts claim records to their owner.
+- Evidence-ledger writes check existing claims for the same resume before inserting.
+- Deterministic weighted job matching with explicit eligible / needs-review / ineligible outcomes and regression tests.
+- Alumnx keyword-search MCP adapter using the approved search tool name, behind an authenticated API route. Live MCP connectivity still requires the organiser-provided endpoint and token.
+- GitHub Actions CI for typecheck, lint, tests and production build.
 
-## Not yet complete
+## Remaining work and integration limits
 
-Knowledge Base ingestion, real embeddings, resume processing, job MCP integration, deterministic matching, cross-user negative tests, end-to-end tests, rate limiting and production hardening remain in progress. The schema is initialized, but no real candidate or Knowledge Base data has been imported.
+- Live Jobs MCP endpoint/schema verification and normalized job ingestion are pending; search results are not yet automatically imported into the jobs table.
+- Knowledge Base ingestion, embedding generation and retrieval evaluation remain incomplete.
+- Cross-user negative tests, full browser end-to-end tests, request rate limiting and deployed production smoke tests remain to be completed.
+- No job applications are submitted by the agent.
+- The product must not present resume extraction as independent verification or infer missing candidate facts.
 
 ## Setup
 
