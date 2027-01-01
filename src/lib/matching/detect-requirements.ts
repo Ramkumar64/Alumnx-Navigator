@@ -1,6 +1,6 @@
 const skillTerms = ["Python","JavaScript","TypeScript","Node.js","React","Next.js","Java","C++","SQL","PostgreSQL","MongoDB","FastAPI","Django","Flask","Machine Learning","Deep Learning","LLM","RAG","LangChain","Docker","Kubernetes","AWS","Azure","GCP","Git","Linux","REST API","GraphQL","Redis","PyTorch","TensorFlow","scikit-learn","Pandas","NumPy"];
 
-const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\value.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")");
 const preferredSignals = /\\b(preferred|nice[- ]to[- ]have|desirable|a plus|bonus|advantageous|ideally|would be beneficial)\\b/i;
 const requiredSignals = /\\b(required|must[- ]have|mandatory|essential|minimum requirement)\\b/i;
 
