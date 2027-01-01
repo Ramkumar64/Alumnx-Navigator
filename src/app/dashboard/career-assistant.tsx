@@ -104,7 +104,7 @@ export function CareerAssistant() {
           <h2 id="career-assistant-title" className="mt-2 text-xl font-bold">Ask Navigator</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Ask about Alumnx, the FDE Talent Hunt, or your career direction. Alumnx-specific answers use the published Knowledge Base and show their sources.</p>
         </div>
-        <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Source-aware</span>
+        <div className="flex items-center gap-2"><button type="button" onClick={() => { setConversationId(""); setMessages([]); setError(""); }} disabled={busy} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">New chat</button><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Source-aware</span></div>
       </div>
       {messages.length === 0 ? (
         <div className="mt-5 grid gap-2">
