@@ -7,7 +7,7 @@ export default function Home() {
  return <main>
   <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-10">
    <a href="/" className="flex items-center gap-3 font-bold tracking-tight"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#3157d5] text-lg text-white">A</span><span className="text-lg">alumnx <span className="text-[#3157d5]">navigator</span></span></a>
-   <div className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex"><a href="#capabilities">Capabilities</a><a href="#principles">Our approach</a><span className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs">EARLY ACCESS BUILD</span></div>
+   <div className="flex items-center gap-4 text-sm font-medium text-slate-600"><div className="hidden items-center gap-8 md:flex"><a href="#capabilities">Capabilities</a><a href="#principles">Our approach</a><span className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs">EARLY ACCESS BUILD</span></div><a href="/login" className="rounded-full bg-[#3157d5] px-5 py-2.5 font-bold text-white transition hover:bg-[#2447bd]">Sign in</a></div>
   </nav>
   <section className="mx-auto grid max-w-7xl gap-14 px-6 pb-24 pt-12 lg:grid-cols-[1.08fr_.92fr] lg:items-center lg:px-10 lg:pb-32 lg:pt-20">
    <div><div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#cfe9df] bg-[#edfbf5] px-4 py-2 text-xs font-bold tracking-[.12em] text-[#247a5a]"><span className="h-2 w-2 rounded-full bg-[#35ad7c]"/>CAREER CLARITY, GROUNDED IN EVIDENCE</div>
