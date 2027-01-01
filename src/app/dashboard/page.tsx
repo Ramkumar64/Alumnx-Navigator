@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/login/actions";
 import { ResumeUpload } from "./resume-upload";
+import { ProfileEditor } from "./profile-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +12,10 @@ export default async function DashboardPage() {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect("/login");
 
-  const { data: profile } = await supabase.from("profiles")
-    .select("full_name,headline,location,skills,experience_summary,resume_analysis")
-    .eq("user_id", user.id).maybeSingle();
+  const [{ data: profile }, { data: evidence }] = await Promise.all([
+    supabase.from("profiles").select("full_name,headline,location,skills,experience_summary,resume_analysis").eq("user_id", user.id).maybeSingle(),
+    supabase.from("evidence_ledger").select("id,claim,evidence_excerpt,verification_status,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
+  ]);
 
   return (
     <main className="min-h-screen px-6 py-10">
@@ -27,9 +29,10 @@ export default async function DashboardPage() {
           <h1 className="mt-3 text-4xl font-extrabold">Welcome to Navigator.</h1>
           <p className="mt-3 text-slate-600">Signed in as {user.email}</p>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
-            <article className="rounded-2xl border border-slate-200 p-5"><h2 className="font-bold">Your profile</h2><p className="mt-2 text-sm text-slate-600">{profile?.headline ?? "Your career profile is ready to be created."}</p><p className="mt-3 text-xs text-slate-500">{profile?.skills?.length ? profile.skills.join(", ") : "No skills added yet."}</p></article>
+            <article className="rounded-2xl border border-slate-200 p-5"><h2 className="font-bold">Your profile</h2><p className="mt-2 text-sm text-slate-600">{profile?.headline ?? "Your career profile is ready to be created."}</p><p className="mt-3 text-xs text-slate-500">{profile?.skills?.length ? profile.skills.join(", ") : "No skills added yet."}<ProfileEditor profile={{ full_name: profile?.full_name ?? "", headline: profile?.headline ?? "", location: profile?.location ?? "", skills: profile?.skills ?? [], experience_summary: profile?.experience_summary ?? "" }} /></p></article>
             <article className="rounded-2xl border border-slate-200 p-5"><h2 className="font-bold">Evidence-first intelligence</h2><p className="mt-2 text-sm leading-6 text-slate-600">Your Knowledge Base and job intelligence workspace are being built. Recommendations will appear only when supported by evidence.</p></article>
             {profile?.resume_analysis && typeof profile.resume_analysis === "object" && "skills" in profile.resume_analysis && Array.isArray(profile.resume_analysis.skills) && profile.resume_analysis.skills.length > 0 && <article className="rounded-2xl border border-slate-200 p-5 md:col-span-2"><p className="text-xs font-bold tracking-widest text-[#3157d5]">RESUME EVIDENCE</p><h2 className="mt-2 text-xl font-bold">What your resume tells us</h2><p className="mt-2 text-sm text-slate-600">Skills below are extracted from your resume. Each has supporting evidence; inferred items are kept separate from explicit ones.</p><div className="mt-5 grid gap-3 sm:grid-cols-2">{profile.resume_analysis.skills.map((skill: { name: string; evidence: string; classification: string }, index: number) => <div key={skill.name + index} className="rounded-xl bg-slate-50 p-4"><div className="flex items-center justify-between gap-2"><span className="font-semibold">{skill.name}</span><span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">{skill.classification}</span></div><p className="mt-2 text-xs leading-5 text-slate-600">{skill.evidence}</p></div>)}</div></article>}
+            <article className="rounded-2xl border border-slate-200 p-5 md:col-span-2"><h2 className="font-bold">Evidence ledger</h2><p className="mt-2 text-sm text-slate-600">Claims extracted from your resume, with the supporting text retained for review.</p>{evidence?.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2">{evidence.map(item => <div key={item.id} className="rounded-xl bg-slate-50 p-4"><p className="text-sm font-semibold">{item.claim}</p><p className="mt-2 text-xs leading-5 text-slate-600">{item.evidence_excerpt}</p><p className="mt-2 text-[10px] uppercase tracking-wide text-slate-500">{item.verification_status}</p></div>)}</div> : <p className="mt-3 text-sm text-slate-500">No resume evidence recorded yet.</p>}</article>
             <article className="rounded-2xl border border-slate-200 p-5 md:col-span-2"><h2 className="font-bold">Your resume</h2><p className="mt-2 text-sm text-slate-600">Upload a PDF or DOCX to your private workspace. Navigator extracts text and builds an evidence-backed profile. Only your signed-in account can access the stored file.</p><ResumeUpload /></article>
           </div>
         </section>
