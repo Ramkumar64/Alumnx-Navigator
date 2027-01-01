@@ -94,6 +94,17 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
     return NextResponse.json({ error: "Resume analysis is not configured." }, { status: 503 });
   }
 
+  const { data: claimed, error: claimError } = await supabase.rpc("claim_resume_analysis", {
+    p_resume_asset_id: id,
+  });
+  if (claimError) {
+    console.error("Resume analysis lock failed", claimError.message);
+    return NextResponse.json({ error: "Resume analysis is temporarily unavailable. Please try again." }, { status: 503 });
+  }
+  if (claimed !== true) {
+    return NextResponse.json({ error: "This resume is already being analysed. Please wait and refresh shortly." }, { status: 409 });
+  }
+
   try {
     const response = await getGeminiClient().models.generateContent({
       model: GEMINI_MODEL,
@@ -162,8 +173,15 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
     }).eq("id", id).eq("user_id", user.id);
     if (assetCacheError) throw new Error("The per-resume analysis cache could not be saved.");
 
+    const { error: completeError } = await supabase.from("resume_analysis_jobs")
+      .update({ status: "completed", lock_expires_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("resume_asset_id", id).eq("user_id", user.id);
+    if (completeError) throw new Error("Analysis completion status could not be saved.");
     return NextResponse.json({ analysis, cached: false });
   } catch (failure) {
+    await supabase.from("resume_analysis_jobs")
+      .update({ status: "failed", lock_expires_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("resume_asset_id", id).eq("user_id", user.id);
     console.error("Resume profile analysis failed", failure instanceof Error ? failure.message : "Unknown error");
     return NextResponse.json({ error: "Could not create a reliable profile from this resume. Please try again." }, { status: 502 });
   }
