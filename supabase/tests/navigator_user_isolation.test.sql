@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(21);
 
 -- Isolated synthetic identities. The auth trigger creates each user's profile.
 insert into auth.users (id, email)
@@ -17,6 +17,15 @@ insert into public.resume_assets (
   '11111111-1111-4111-8111-111111111111',
   '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf',
   'owner-resume.pdf', 'application/pdf', 1024, 'uploaded'
+);
+
+insert into storage.objects (bucket_id, name, owner, owner_id, metadata)
+values (
+  'private-resumes',
+  '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf',
+  '11111111-1111-4111-8111-111111111111',
+  '11111111-1111-4111-8111-111111111111',
+  '{"mimetype":"application/pdf","size":1024}'::jsonb
 );
 
 insert into public.conversations (id, user_id, title)
@@ -72,9 +81,26 @@ select results_eq(
   'another candidate cannot read the owner profile'
 );
 select results_eq(
-  $$select count(*)::bigint from public.resume_assets where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'$$,
+  $select count(*)::bigint from public.resume_assets where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'$,
   array[0::bigint],
   'another candidate cannot read the owner resume metadata or extracted text'
+);
+select results_eq(
+  $select count(*)::bigint from storage.objects where bucket_id = 'private-resumes'
+    and name = '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf'$,
+  array[0::bigint],
+  'another candidate cannot read the owner private resume object'
+);
+select throws_ok(
+  $insert into storage.objects (bucket_id, name, owner, owner_id, metadata)
+    values ('private-resumes',
+      '11111111-1111-4111-8111-111111111111/forged.pdf',
+      '22222222-2222-4222-8222-222222222222',
+      '22222222-2222-4222-8222-222222222222',
+      '{"mimetype":"application/pdf","size":100}'::jsonb)$,
+  '42501',
+  null,
+  'another candidate cannot upload into the owner storage folder'
 );
 select results_eq(
   $$select count(*)::bigint from public.conversations where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'$$,
@@ -148,9 +174,15 @@ select results_eq(
   'owner can read their own profile'
 );
 select results_eq(
-  $$select count(*)::bigint from public.resume_assets where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'$$,
+  $select count(*)::bigint from public.resume_assets where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'$,
   array[1::bigint],
   'owner can read their own resume'
+);
+select results_eq(
+  $select count(*)::bigint from storage.objects where bucket_id = 'private-resumes'
+    and name = '11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf'$,
+  array[1::bigint],
+  'owner can read their own private resume object'
 );
 select results_eq(
   $$select count(*)::bigint from public.evidence_ledger where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'$$,
