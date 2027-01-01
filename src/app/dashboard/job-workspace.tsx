@@ -12,6 +12,7 @@ export function JobWorkspace() {
   const [keyword,setKeyword]=useState("");
   const [locations,setLocations]=useState("Chennai, Bengaluru, Hyderabad, Pune, Remote");
   const [matches,setMatches]=useState<Match[]>([]);
+  const [searchResult,setSearchResult]=useState<unknown>(null);
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState<"search"|"match"|"manual"|null>(null);
   const [manual,setManual]=useState({title:"",company:"",location:"Chennai",description:"",applyUrl:"",experienceMin:"",experienceMax:""});
@@ -23,7 +24,8 @@ export function JobWorkspace() {
       const response=await fetch("/api/jobs/search",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({keyword})});
       const data=await response.json();
       if(!response.ok) throw new Error(data.error??"Job search failed.");
-      setMessage("Alumnx job search returned results. Review the response below.");
+      setSearchResult(data.result??data);
+      setMessage("Alumnx job search returned a response. Review the returned data below.");
       setMatches([]);
     } catch(error) {
       setMessage(error instanceof Error?error.message:"Job search failed.");
@@ -77,6 +79,7 @@ export function JobWorkspace() {
       </form>
       <p className="mt-2 text-xs text-slate-500">Requires an organiser-provided Jobs MCP endpoint and token. This integration is optional and is not replaced with invented job listings.</p>
     </div>
+    {searchResult!==null&&<pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-900 p-4 text-xs leading-5 text-slate-100">{JSON.stringify(searchResult,null,2)}</pre>}
     <div className="mt-5 border-t border-slate-100 pt-5">
       <label className="grid gap-1 text-sm font-semibold text-slate-700">Preferred locations<input value={locations} onChange={event=>setLocations(event.target.value)} className="rounded-xl border border-slate-200 px-4 py-3 font-normal"/></label>
       <button onClick={loadMatches} disabled={busy!==null} className="mt-3 rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold disabled:opacity-50">{busy==="match"?"Scoring…":"Score stored jobs against my profile"}</button>
