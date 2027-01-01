@@ -24,7 +24,7 @@ function renderInline(text: string): ReactNode[] {
 }
 
 function MessageBody({ content }: { content: string }) {
-  const lines = content.replace(/\\\\([*#_:\\[\\]\\-])/g, "$1").replace(/&#x20;/g, " ").split(/\\r?\\n/);
+  const lines = content.replace(/\\([*#_:\[\]\-])/g, "$1").replace(/&#x20;/g, " ").split(/\r?\n/);
   const blocks: ReactNode[] = [];
   let list: string[] = [];
   const flush = () => {
@@ -36,8 +36,8 @@ function MessageBody({ content }: { content: string }) {
   lines.forEach((raw, index) => {
     const line = raw.trim();
     if (!line) { flush(); return; }
-    const heading = line.match(/^#{1,3}\\s+(.+)$/);
-    const bullet = line.match(/^(?:[-*]\\s+|\\d+\\.\\s+)(.+)$/);
+    const heading = line.match(/^#{1,3}\s+(.+)$/);
+    const bullet = line.match(/^(?:[-*]\s+|\d+\.\s+)(.+)$/);
     if (bullet) { list.push(bullet[1]); return; }
     flush();
     if (heading) blocks.push(<h3 key={index} className="mb-1 mt-3 font-bold text-slate-900">{renderInline(heading[1])}</h3>);
@@ -46,7 +46,6 @@ function MessageBody({ content }: { content: string }) {
   flush();
   return <div className="text-sm leading-6">{blocks}</div>;
 }
-
 export function CareerAssistant() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
