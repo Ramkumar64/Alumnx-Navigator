@@ -21,8 +21,14 @@ export async function POST(request: NextRequest) {
   let auth;
   try { auth = await createClient(); }
   catch { return NextResponse.json({ error: "Authentication service is not configured." }, { status: 503 }); }
-  const { data: { user }, error: authError } = await auth.auth.getUser();
-  if (authError) return NextResponse.json({ error: "Could not verify the current session." }, { status: 503 });
+  let user;
+  try {
+    const { data, error: authError } = await auth.auth.getUser();
+    if (authError) return NextResponse.json({ error: "Could not verify the current session." }, { status: 503 });
+    user = data.user;
+  } catch {
+    return NextResponse.json({ error: "Could not verify the current session." }, { status: 503 });
+  }
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   const admins = (process.env.ALUMNX_ADMIN_USER_IDS ?? "").split(",").map(id => id.trim()).filter(Boolean);
