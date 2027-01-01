@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getGeminiClient, GEMINI_MODEL } from "@/lib/ai/gemini";
+import { mergeResumeAnalysisIntoProfile } from "@/lib/resume/profile-merge";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -78,10 +79,11 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
   }
 
   // Backward-compatible cache for analyses created before per-asset metadata caching.
-  const { data: existingProfile } = await supabase.from("profiles")
-    .select("resume_analysis")
+  const { data: existingProfile, error: profileLookupError } = await supabase.from("profiles")
+    .select("user_id,full_name,headline,location,skills,experience_summary,resume_analysis")
     .eq("user_id", user.id)
     .maybeSingle();
+  if (profileLookupError) return NextResponse.json({ error: "Could not load your profile safely." }, { status: 502 });
   const profileCached = existingProfile?.resume_analysis as ({ sourceResumeId?: string; sourceTextHash?: string } & Record<string, unknown>) | null;
   if (profileCached?.sourceResumeId === id && profileCached.sourceTextHash === textHash) {
     await supabase.from("resume_assets").update({
@@ -133,16 +135,11 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
     if (!parsed.success) throw new Error("The generated profile did not pass validation.");
 
     const analysis = { ...parsed.data, sourceResumeId: id, sourceTextHash: textHash, analysedAt: new Date().toISOString(), model: GEMINI_MODEL };
-    const explicitSkills = parsed.data.skills.filter(skill => skill.classification === "explicit").map(skill => skill.name);
-    const { error: saveError } = await supabase.from("profiles").upsert({
-      user_id: user.id,
-      full_name: parsed.data.fullName ?? "",
-      headline: parsed.data.headline,
-      location: parsed.data.location,
-      skills: explicitSkills,
-      experience_summary: parsed.data.experienceSummary,
-      resume_analysis: analysis,
-    }, { onConflict: "user_id" });
+    const profileFields = mergeResumeAnalysisIntoProfile(existingProfile, parsed.data);
+    const profileSave = existingProfile
+      ? supabase.from("profiles").update({ ...profileFields, resume_analysis: analysis }).eq("user_id", user.id)
+      : supabase.from("profiles").insert({ user_id: user.id, ...profileFields, resume_analysis: analysis });
+    const { error: saveError } = await profileSave;
 
     if (saveError) throw new Error("The validated profile could not be saved.");
 
