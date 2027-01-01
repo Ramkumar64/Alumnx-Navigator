@@ -18,6 +18,11 @@ Status is updated only after implementation and verification.
 - [x] Add Supabase SSR browser/server clients and session-refresh middleware
 - [x] Add email/password sign-up, sign-in, callback and sign-out flows
 - [x] Require authentication on the assistant API
+- [x] Add candidate profile editor with validated owner-scoped updates
+- [x] Record resume skill claims and supporting excerpts in the evidence ledger
+- [x] Add deterministic job-match scoring with hard required-skill and experience eligibility gates
+- [x] Add authenticated job-keyword MCP adapter for the approved search_jobs_by_keyword tool (live endpoint credentials/schema still require verification)
+- [x] Add regression tests for job scoring and evidence-safety invariants
 - [ ] Add negative cross-user access tests
 - [ ] Configure and test Auth email redirect URLs
 - [ ] Add private resume Storage bucket and signed access
@@ -32,9 +37,9 @@ Status is updated only after implementation and verification.
 
 ## Phase 3 — Career intelligence
 - [ ] Resume extraction with explicit/inferred/not-provided distinctions
-- [ ] Job discovery through approved Alumnx MCP tools
-- [ ] Deterministic eligibility and job-match scoring
-- [ ] Explainable recommendations with evidence ledger
+- [x] Job keyword discovery adapter for approved Alumnx MCP tool (connection pending organiser endpoint/token)
+- [x] Deterministic eligibility and job-match scoring for jobs already in Navigator database
+- [x] Explainable score reasons and resume evidence ledger
 - [ ] Tool failure and stale-result handling
 
 ## Phase 4 — Product quality
