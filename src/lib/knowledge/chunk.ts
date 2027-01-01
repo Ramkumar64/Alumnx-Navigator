@@ -4,59 +4,70 @@ export type KnowledgeChunk = {
   chunkIndex: number;
 };
 
-const HEADING = /^#{1,6}\s+(.+)$|^([A-Z][^\n]{2,100})\s*$/;
+const MARKDOWN_HEADING = /^(#{1,6})\s+(.+)$/;
 
 export function chunkDocument(text: string, maxChars = 2600, overlapChars = 320): KnowledgeChunk[] {
+  if (!Number.isInteger(maxChars) || !Number.isInteger(overlapChars) || maxChars < 100 || overlapChars < 0 || overlapChars >= maxChars) {
+    throw new Error("Chunk size must be at least 100 characters and overlap must be smaller than chunk size.");
+  }
+
   const normalized = text.replace(/\r\n/g, "\n").replace(/[\t ]+\n/g, "\n").trim();
   if (!normalized) return [];
-  const lines = normalized.split("\n");
-  const sections: Array<{ path: string[]; text: string[] }> = [];
-  let headings: string[] = [];
-  let current: string[] = [];
 
+  const sections: Array<{ path: string[]; paragraphs: string[] }> = [];
+  let headings: string[] = [];
+  let lines: string[] = [];
   const flush = () => {
-    if (current.join("\n").trim()) sections.push({ path: [...headings], text: [...current] });
-    current = [];
+    const body = lines.join("\n").trim();
+    if (body) sections.push({ path: [...headings], paragraphs: body.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean) });
+    lines = [];
   };
 
-  for (const line of lines) {
-    const match = line.trim().match(HEADING);
+  for (const line of normalized.split("\n")) {
+    const match = line.trim().match(MARKDOWN_HEADING);
     if (match) {
       flush();
-      const heading = (match[1] ?? match[2] ?? "").trim();
-      if (match[1]) headings = [...headings.slice(0, Math.max(0, (line.match(/^#+/)?.[0].length ?? 1) - 1)), heading];
-      else headings = [heading];
+      const level = match[1].length;
+      headings = [...headings.slice(0, level - 1), match[2].trim()];
     } else {
-      current.push(line);
+      lines.push(line);
     }
   }
   flush();
 
-  const output: KnowledgeChunk[] = [];
+  const result: KnowledgeChunk[] = [];
+  const push = (value: string, sectionPath: string[]) => {
+    const content = value.trim();
+    if (content) result.push({ content, sectionPath, chunkIndex: result.length });
+  };
+
   for (const section of sections) {
-    const paragraphs = section.text.join("\n").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
     let buffer = "";
-    const add = (value: string) => {
-      const content = value.trim();
-      if (content) output.push({ content, sectionPath: section.path, chunkIndex: output.length });
-    };
-    for (const paragraph of paragraphs) {
+    for (const paragraph of section.paragraphs) {
       if (paragraph.length > maxChars) {
-        if (buffer) { add(buffer); buffer = ""; }
-        for (let start = 0; start < paragraph.length; start += maxChars - overlapChars) {
-          add(paragraph.slice(start, start + maxChars));
+        if (buffer) { push(buffer, section.path); buffer = ""; }
+        let start = 0;
+        while (start < paragraph.length) {
+          const end = Math.min(start + maxChars, paragraph.length);
+          push(paragraph.slice(start, end), section.path);
+          if (end === paragraph.length) break;
+          start = end - overlapChars;
         }
-      } else if (!buffer) {
+        continue;
+      }
+
+      if (!buffer) {
         buffer = paragraph;
       } else if (buffer.length + paragraph.length + 2 <= maxChars) {
         buffer += "\n\n" + paragraph;
       } else {
-        add(buffer);
-        const tail = buffer.slice(Math.max(0, buffer.length - overlapChars));
-        buffer = tail ? tail + "\n\n" + paragraph : paragraph;
+        push(buffer, section.path);
+        const tail = buffer.slice(-Math.min(overlapChars, buffer.length));
+        buffer = tail && tail.length + paragraph.length + 2 <= maxChars ? tail + "\n\n" + paragraph : paragraph;
       }
     }
-    if (buffer) add(buffer);
+    if (buffer) push(buffer, section.path);
   }
-  return output.map((chunk, index) => ({ ...chunk, chunkIndex: index }));
+
+  return result;
 }
