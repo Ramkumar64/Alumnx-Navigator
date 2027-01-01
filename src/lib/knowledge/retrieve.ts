@@ -1,5 +1,6 @@
 import "server-only";
 import { getGeminiClient } from "@/lib/ai/gemini";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const KNOWLEDGE_EMBEDDING_MODEL = "gemini-embedding-001";
 export const KNOWLEDGE_EMBEDDING_DIMENSIONS = 1536;
@@ -28,7 +29,7 @@ type RetrievalRow = {
 };
 
 export async function retrieveKnowledgeEvidence(
-  supabase: { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: RetrievalRow[] | null; error: { message: string } | null }> },
+  supabase: SupabaseClient,
   query: string,
   limit = 5,
 ): Promise<KnowledgeEvidence[]> {
