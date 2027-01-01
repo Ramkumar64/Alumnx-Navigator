@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
 
 type Source = { id: string; title: string; section: string; page: number | null; url: string | null; similarity: number };
 type Message = { role: "user" | "assistant"; content: string; sources?: Source[]; evidenceSufficient?: boolean };
@@ -52,6 +52,16 @@ export function CareerAssistant() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/conversations").then(response => response.json()).then(data => {
+      if (!active || !data.conversations?.length) return;
+      const latest = data.conversations[0];
+      setConversationId(latest.id);
+      setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === latest.id).map((item: { role: "user" | "assistant"; content: string }) => ({ role: item.role, content: item.content })));
+    }).catch(() => { if (active) setError("Conversation history could not be loaded."); });
+    return () => { active = false; };
+  }, []);
   async function sendMessage(value: string) {
     const message = value.trim();
     if (!message || busy) return;
