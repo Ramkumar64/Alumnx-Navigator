@@ -47,6 +47,7 @@ function MessageBody({ content }: { content: string }) {
 }
 export function CareerAssistant() {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [conversationId, setConversationId] = useState("");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
