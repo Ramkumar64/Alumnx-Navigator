@@ -158,9 +158,16 @@ select results_eq(
   'owner can read their own evidence'
 );
 select results_eq(
-  $$select count(*)::bigint from public.messages where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'$$,
+  $select count(*)::bigint from public.messages where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'$,
   array[1::bigint],
   'owner can read their own messages'
+);
+select throws_ok(
+  $update public.profiles set user_id = '22222222-2222-4222-8222-222222222222'
+    where user_id = '11111111-1111-4111-8111-111111111111' returning user_id$,
+  '42501',
+  null,
+  'owner cannot transfer profile ownership to another candidate'
 );
 
 select * from finish();
