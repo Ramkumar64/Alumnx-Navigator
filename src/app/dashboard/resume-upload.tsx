@@ -15,8 +15,12 @@ export function ResumeUpload() {
       const response = await fetch("/api/resumes", { method: "POST", body: formData });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Upload failed.");
+      setMessage(`Uploaded ${result.resume.original_filename}. Extracting readable text…`);
+      const processResponse = await fetch(`/api/resumes/${result.resume.id}/process`, { method: "POST" });
+      const processResult = await processResponse.json();
+      if (!processResponse.ok) throw new Error(processResult.error ?? "Resume text extraction failed.");
       setSuccess(true);
-      setMessage(`Uploaded ${result.resume.original_filename}. Secure storage is ready; text extraction is the next processing step.`);
+      setMessage(`Resume processed successfully. Extracted ${processResult.resume.extracted_characters.toLocaleString()} characters. Structured profile analysis is the next step.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Upload failed.");
     } finally {
