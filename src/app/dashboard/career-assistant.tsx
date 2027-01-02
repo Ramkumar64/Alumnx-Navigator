@@ -48,18 +48,27 @@ function MessageBody({ content }: { content: string }) {
 export function CareerAssistant() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversationId, setConversationId] = useState("");
+  const [conversations, setConversations] = useState<{ id: string; title: string | null; updated_at: string }[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    fetch("/api/conversations").then(response => response.json()).then(data => {
-      if (!active || !data.conversations?.length) return;
-      const latest = data.conversations[0];
+    fetch("/api/conversations").then(async response => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Conversation history could not be loaded.");
+      return data;
+    }).then(data => {
+      if (!active) return;
+      const available = Array.isArray(data.conversations) ? data.conversations : [];
+      setConversations(available);
+      if (!available.length) return;
+      const latest = available[0];
       setConversationId(latest.id);
       setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === latest.id).map((item: { role: "user" | "assistant"; content: string }) => ({ role: item.role, content: item.content })));
-    }).catch(() => { if (active) setError("Conversation history could not be loaded."); });
+    }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Conversation history could not be loaded."); }).finally(() => { if (active) setHistoryLoading(false); });
     return () => { active = false; };
   }, []);
   async function sendMessage(value: string) {
@@ -91,6 +100,18 @@ export function CareerAssistant() {
     }
   }
 
+  function selectConversation(nextId: string) {
+    const selected = conversations.find(item => item.id === nextId);
+    if (!selected || busy) return;
+    setConversationId(selected.id);
+    setError("");
+    void fetch("/api/conversations").then(async response => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Could not load this conversation.");
+      setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === selected.id).map((item: { role: "user" | "assistant"; content: string }) => ({ role: item.role, content: item.content })));
+    }).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load this conversation."));
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void sendMessage(input);
@@ -104,7 +125,12 @@ export function CareerAssistant() {
           <h2 id="career-assistant-title" className="mt-2 text-xl font-bold">Ask Navigator</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Ask about Alumnx, the FDE Talent Hunt, or your career direction. Alumnx-specific answers use the published Knowledge Base and show their sources.</p>
         </div>
-        <div className="flex items-center gap-2"><button type="button" onClick={() => { setConversationId(""); setMessages([]); setError(""); }} disabled={busy} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">New chat</button><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Source-aware</span></div>
+        <div className="flex flex-wrap items-center gap-2">
+          {conversations.length > 0 && <label className="sr-only" htmlFor="navigator-conversation">Conversation history</label>}
+          {conversations.length > 0 && <select id="navigator-conversation" value={conversationId} onChange={event => selectConversation(event.target.value)} disabled={busy || historyLoading} className="max-w-[220px] rounded-full border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"><option value="" disabled>Conversation history</option>{conversations.map(item => <option key={item.id} value={item.id}>{item.title?.trim() || "Navigator conversation"}</option>)}</select>}
+          <button type="button" onClick={() => { setConversationId(""); setMessages([]); setError(""); }} disabled={busy || historyLoading} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">New chat</button>
+          <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">Source-aware</span>
+        </div>
       </div>
       {messages.length === 0 ? (
         <div className="mt-5 grid gap-2">
@@ -145,7 +171,7 @@ export function CareerAssistant() {
       <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="navigator-question">Your question</label>
         <textarea id="navigator-question" value={input} onChange={event => setInput(event.target.value)} maxLength={4000} rows={2} placeholder="Ask Navigator a question…" className="min-h-12 min-w-0 flex-1 resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#3157d5] focus:ring-2 focus:ring-blue-100" />
-        <button type="submit" disabled={busy || !input.trim()} className="rounded-xl bg-[#3157d5] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#2447bb] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Thinking…" : "Ask Navigator"}</button>
+        <button type="submit" disabled={busy || historyLoading || !input.trim()} className="rounded-xl bg-[#3157d5] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#2447bb] disabled:cursor-not-allowed disabled:opacity-50">{historyLoading ? "Loading…" : busy ? "Thinking…" : "Ask Navigator"}</button>
       </form>
       <p className="mt-2 text-xs text-slate-500">Navigator distinguishes retrieved official evidence from general guidance. Do not use it as a substitute for organiser confirmation.</p>
     </section>
