@@ -213,3 +213,98 @@ as $$
 $$;
 revoke all on function public.match_knowledge_chunks(extensions.vector, integer, uuid) from public, anon;
 grant execute on function public.match_knowledge_chunks(extensions.vector, integer, uuid) to authenticated;
+
+
+-- Current additions also represented by timestamped migrations 006–009.
+alter table public.messages
+  add column if not exists sources jsonb not null default '[]'::jsonb,
+  add column if not exists evidence_sufficient boolean not null default false;
+alter table public.messages drop constraint if exists messages_sources_is_array;
+alter table public.messages add constraint messages_sources_is_array
+  check (jsonb_typeof(sources) = 'array');
+
+create table if not exists public.message_feedback (
+  id uuid primary key default gen_random_uuid(),
+  message_id uuid not null references public.messages(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  rating smallint not null check (rating in (-1, 1)),
+  created_at timestamptz not null default now(),
+  constraint message_feedback_one_per_user unique (message_id, user_id)
+);
+alter table public.message_feedback enable row level security;
+revoke all on table public.message_feedback from anon, authenticated;
+grant select, insert on table public.message_feedback to authenticated;
+create policy message_feedback_select_own on public.message_feedback
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy message_feedback_insert_own_assistant on public.message_feedback
+  for insert to authenticated with check (
+    (select auth.uid()) = user_id and exists (
+      select 1 from public.messages m where m.id = message_id
+        and m.user_id = (select auth.uid()) and m.role = 'assistant'
+    )
+  );
+
+create table if not exists public.api_rate_limits (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  action text not null check (action in ('assistant', 'job_search')),
+  window_start timestamptz not null,
+  request_count integer not null check (request_count > 0),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, action, window_start)
+);
+alter table public.api_rate_limits enable row level security;
+revoke all on table public.api_rate_limits from anon, authenticated;
+create policy api_rate_limits_deny_direct_access on public.api_rate_limits
+  for all to anon, authenticated using (false) with check (false);
+
+create or replace function public.consume_api_rate_limit(
+  p_action text, p_limit integer, p_window_seconds integer
+)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_window_start timestamptz;
+  v_count integer;
+begin
+  if v_user_id is null then raise exception 'authentication required'; end if;
+  if p_action is null or p_action not in ('assistant', 'job_search')
+     or p_limit is null or p_limit < 1 or p_limit > 120
+     or p_window_seconds is null or p_window_seconds < 10 or p_window_seconds > 3600 then
+    raise exception 'invalid rate limit configuration';
+  end if;
+  v_window_start := to_timestamp(
+    floor(extract(epoch from clock_timestamp()) / p_window_seconds) * p_window_seconds
+  );
+  insert into public.api_rate_limits(user_id, action, window_start, request_count)
+  values (v_user_id, p_action, v_window_start, 1)
+  on conflict (user_id, action, window_start) do update
+    set request_count = public.api_rate_limits.request_count + 1,
+        updated_at = clock_timestamp()
+    where public.api_rate_limits.request_count < p_limit
+  returning request_count into v_count;
+  return found;
+end;
+$$;
+revoke all on function public.consume_api_rate_limit(text, integer, integer) from public, anon;
+grant execute on function public.consume_api_rate_limit(text, integer, integer) to authenticated;
+
+create table if not exists public.ai_usage_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  feature text not null check (feature in ('assistant', 'resume_analysis')),
+  model text not null,
+  input_tokens integer check (input_tokens is null or input_tokens >= 0),
+  output_tokens integer check (output_tokens is null or output_tokens >= 0),
+  total_tokens integer check (total_tokens is null or total_tokens >= 0),
+  created_at timestamptz not null default now()
+);
+create index if not exists ai_usage_events_user_created_idx
+  on public.ai_usage_events(user_id, created_at desc);
+alter table public.ai_usage_events enable row level security;
+create policy ai_usage_events_select_own on public.ai_usage_events
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy ai_usage_events_insert_own on public.ai_usage_events
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+revoke all on table public.ai_usage_events from anon, authenticated;
+grant select, insert on table public.ai_usage_events to authenticated;
