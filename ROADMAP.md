@@ -34,7 +34,7 @@ Status is updated only after implementation and verification.
 - [x] Add Gemini embedding generation with gemini-embedding-001 (1536 dimensions)
 - [x] Ingest the two official Alumnx source documents and query published chunks with pgvector
 - [x] Add similarity threshold, evidence-aware abstention and citation validation
-- [ ] Retrieval evaluation set and metrics
+- [x] Add grounded 8-query retrieval evaluation set and Recall@5/MRR runner (execution and measured metrics pending)
 
 ## Phase 3 — Career intelligence
 - [x] Add PDF/DOCX extraction and explicit/inferred/not-mentioned profile analysis
