@@ -91,13 +91,16 @@ export async function POST(request: NextRequest) {
     });
     const answer = sanitizeEvidenceCitations(response.text ?? "I could not generate a response. Please try again.", evidence.length);
     const usage = response.usageMetadata;
+    const inputTokens = usage?.promptTokenCount;
+    const outputTokens = usage?.candidatesTokenCount;
+    const totalTokens = usage?.totalTokenCount;
     const { error: usageError } = await supabase.from("ai_usage_events").insert({
       user_id: user.id,
       feature: "assistant",
       model: GEMINI_MODEL,
-      input_tokens: Number.isInteger(usage?.promptTokenCount) ? usage.promptTokenCount : null,
-      output_tokens: Number.isInteger(usage?.candidatesTokenCount) ? usage.candidatesTokenCount : null,
-      total_tokens: Number.isInteger(usage?.totalTokenCount) ? usage.totalTokenCount : null,
+      input_tokens: typeof inputTokens === "number" && Number.isInteger(inputTokens) ? inputTokens : null,
+      output_tokens: typeof outputTokens === "number" && Number.isInteger(outputTokens) ? outputTokens : null,
+      total_tokens: typeof totalTokens === "number" && Number.isInteger(totalTokens) ? totalTokens : null,
     });
     if (usageError) console.error("Assistant usage event could not be recorded.");
     const { data: assistantMessage, error: assistantMessageError } = await supabase.from("messages").insert({
