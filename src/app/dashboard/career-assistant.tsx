@@ -127,7 +127,7 @@ export function CareerAssistant() {
     void fetch("/api/conversations").then(async response => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Could not load this conversation.");
-      setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === selected.id).map((item: { role: "user" | "assistant"; content: string; sources?: Source[] | null; evidence_sufficient?: boolean }) => ({ role: item.role, content: item.content, sources: item.role === "assistant" && Array.isArray(item.sources) ? item.sources : [], evidenceSufficient: item.role === "assistant" && Boolean(item.evidence_sufficient) })));
+      setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === selected.id).map((item: { id: string; role: "user" | "assistant"; content: string; sources?: Source[] | null; evidence_sufficient?: boolean; feedback?: -1 | 1 | null }) => ({ id: item.id, role: item.role, content: item.content, sources: item.role === "assistant" && Array.isArray(item.sources) ? item.sources : [], evidenceSufficient: item.role === "assistant" && Boolean(item.evidence_sufficient), feedback: item.feedback ?? null })));
     }).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load this conversation."));
   }
 
