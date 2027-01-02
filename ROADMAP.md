@@ -53,6 +53,7 @@ Status is updated only after implementation and verification.
 - [ ] Persist and restore source cards for older assistant messages
 - [ ] Add conversation feedback capture
 - [x] Add prompt-injection/evidence-safety and deterministic matching regression tests
+- [x] Add focused regression coverage for valid, invalid, missing and malformed evidence citations
 - [ ] Add full cross-user negative API and browser end-to-end tests
 - [x] Enforce actual UTF-8 request-body size on the assistant API, including requests without Content-Length
 - [ ] Usage/cost tracking and rate limiting
