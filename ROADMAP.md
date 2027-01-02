@@ -50,7 +50,7 @@ Status is updated only after implementation and verification.
 - [x] Persist private assistant conversations and restore the latest thread with bounded context for follow-up turns
 - [ ] Complete responsive/accessibility review
 - [x] Add conversation history selector and restore prior conversation text
-- [ ] Persist and restore source cards for older assistant messages
+- [x] Persist and restore evidence source cards for assistant messages (migration committed; hosted database migration still pending)
 - [ ] Add conversation feedback capture
 - [x] Add prompt-injection/evidence-safety and deterministic matching regression tests
 - [x] Add focused regression coverage for valid, invalid, missing and malformed evidence citations
