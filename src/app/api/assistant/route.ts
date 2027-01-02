@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     });
     const answer = sanitizeEvidenceCitations(response.text ?? "I could not generate a response. Please try again.", evidence.length);
     const { error: assistantMessageError } = await supabase.from("messages").insert({
-      conversation_id: conversationId, user_id: user.id, role: "assistant", content: answer,
+      conversation_id: conversationId, user_id: user.id, role: "assistant", content: answer,\n      sources: evidence.map((item, index) => ({\n        id: "E" + (index + 1), title: item.sourceTitle, section: item.sectionPath.join(" > "),\n        page: item.pageNumber, url: item.sourceUrl, similarity: item.similarity,\n      })),\n      evidence_sufficient: evidence.length > 0,
     });
     if (assistantMessageError) {
       console.error("Assistant response persistence failed", assistantMessageError.message);
