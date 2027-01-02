@@ -45,7 +45,7 @@ begin
     set request_count = public.api_rate_limits.request_count + 1,
         updated_at = clock_timestamp()
     where public.api_rate_limits.request_count < p_limit
-  returning request_count into v_count;
+  returning request_count;
 
   return found;
 end;
