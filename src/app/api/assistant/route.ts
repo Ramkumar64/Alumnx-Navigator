@@ -90,6 +90,16 @@ export async function POST(request: NextRequest) {
       config: { systemInstruction: NAVIGATOR_SYSTEM_INSTRUCTION, maxOutputTokens: 900, temperature: 0.2 },
     });
     const answer = sanitizeEvidenceCitations(response.text ?? "I could not generate a response. Please try again.", evidence.length);
+    const usage = response.usageMetadata;
+    const { error: usageError } = await supabase.from("ai_usage_events").insert({
+      user_id: user.id,
+      feature: "assistant",
+      model: GEMINI_MODEL,
+      input_tokens: Number.isInteger(usage?.promptTokenCount) ? usage.promptTokenCount : null,
+      output_tokens: Number.isInteger(usage?.candidatesTokenCount) ? usage.candidatesTokenCount : null,
+      total_tokens: Number.isInteger(usage?.totalTokenCount) ? usage.totalTokenCount : null,
+    });
+    if (usageError) console.error("Assistant usage event could not be recorded.");
     const { data: assistantMessage, error: assistantMessageError } = await supabase.from("messages").insert({
       conversation_id: conversationId, user_id: user.id, role: "assistant", content: answer,
       sources: evidence.map((item, index) => ({
