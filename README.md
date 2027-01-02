@@ -33,7 +33,7 @@ Alumnx Navigator helps candidates understand their career profile, explore relev
 - Resume re-analysis preserves candidate-edited name, headline, location and experience summary; explicit resume skills are merged without promoting inferred skills into confirmed matching skills. Regression tests cover both preservation and initial profile population.
 - Official Alumnx company/program and FDE Talent Hunt participant-guide PDFs have been ingested into the Knowledge Base (29 page-aware chunks across the two sources).
 - Gemini query embeddings and pgvector retrieval return source title, section, page, similarity and citation IDs; the assistant abstains from Alumnx-specific claims when retrieval provides no evidence.
-- Assistant evidence citations are checked against the retrieved evidence set, and source cards link to the original official document when a URL is available.
+- Assistant evidence citations are checked against the retrieved evidence set; invalid citation indices are removed and covered by regression tests. Source cards link to the original official document when a URL is available in the current response.
 - Manual job-description evaluation distinguishes required and preferred skills and exposes a weighted score breakdown; it does not claim the job listing is independently verified.
 - Deterministic weighted job matching with explicit eligible / needs-review / ineligible outcomes and regression tests.
 - Alumnx keyword-search MCP adapter using the approved search tool name, behind an authenticated API route. Live MCP connectivity still requires the organiser-provided endpoint and token.
@@ -55,8 +55,8 @@ The pgTAP suite is separate from the Node.js CI suite. Its execution against a l
 ## Remaining work and integration limits
 
 - Live Jobs MCP endpoint/schema verification and normalized job ingestion are pending; search results are not yet automatically imported into the jobs table.
-- Knowledge Base ingestion, embedding generation and retrieval are implemented for the two official source documents; a broader retrieval-quality evaluation set and relevance tuning remain outstanding.
-- Cross-user pgTAP execution, Storage object access tests, full browser end-to-end tests, request rate limiting, deployed production smoke tests and end-to-end verification of the latest changes remain outstanding.
+- Knowledge Base ingestion, embedding generation and retrieval are implemented for the two official source documents; a measured retrieval-quality evaluation set and relevance tuning remain outstanding. Historical conversation restoration currently restores message text, not the original source cards.
+- Cross-user pgTAP execution, Storage object access tests, full browser end-to-end tests, durable request rate limiting/usage accounting, conversation feedback persistence, historical source-card restoration, deployed production smoke tests and end-to-end verification remain outstanding.
 - No job applications are submitted by the agent.
 - The product must not present resume extraction as independent verification or infer missing candidate facts.
 
