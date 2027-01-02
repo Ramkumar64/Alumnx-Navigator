@@ -28,6 +28,6 @@ test("normalizes whitespace left behind by removed citations", () => {
 });
 
 test("handles non-finite or negative evidence counts safely", () => {
-  assert.equal(sanitizeEvidenceCitations("Claim [E1].", Number.NaN), "Claim .");
-  assert.equal(sanitizeEvidenceCitations("Claim [E1].", -3), "Claim .");
+  assert.equal(sanitizeEvidenceCitations("Claim [E1].", Number.NaN), "Claim.");
+  assert.equal(sanitizeEvidenceCitations("Claim [E1].", -3), "Claim.");
 });
