@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatKnowledgeEvidence, retrieveKnowledgeEvidence } from "@/lib/knowledge/retrieve";
 import { sanitizeEvidenceCitations } from "@/lib/knowledge/citations";
 import { validateRequestBodySize } from "@/lib/http/request-body";
+import { consumeApiRateLimit } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
@@ -20,6 +21,15 @@ export async function POST(request: NextRequest) {
 
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "Sign in to use the Navigator assistant." }, { status: 401 });
+  try {
+    if (!await consumeApiRateLimit(supabase, "assistant")) {
+      return NextResponse.json({ error: "You've reached the assistant request limit. Please wait a minute and try again." }, {
+        status: 429, headers: { "Retry-After": "60" },
+      });
+    }
+  } catch {
+    return NextResponse.json({ error: "Request protection is temporarily unavailable. Please try again shortly." }, { status: 503 });
+  }
 
   let rawBody: string;
   try { rawBody = await request.text(); }
