@@ -24,7 +24,7 @@ Status is updated only after implementation and verification.
 - [x] Add authenticated job-keyword MCP adapter for the approved search_jobs_by_keyword tool (live endpoint credentials/schema still require verification)
 - [x] Add regression tests for job scoring and evidence-safety invariants
 - [x] Add pgTAP cross-user isolation coverage for profiles, resumes, conversations, messages, evidence, saved jobs and resume-analysis locks (execution pending)
-- [ ] Verify private Storage object isolation with two authenticated users
+- [x] Verify private Storage object isolation with two synthetic authenticated users (transaction-rolled-back hosted SQL test; each user sees only their own object)
 - [ ] Configure and test Auth email redirect URLs
 - [x] Configure private resume Storage bucket and owner-scoped upload/download via authenticated server routes
 
@@ -43,7 +43,7 @@ Status is updated only after implementation and verification.
 - [x] Deterministic eligibility and job-match scoring for jobs already in Navigator database
 - [x] Explainable score reasons and resume evidence ledger
 - [x] Add explicit unavailable state when organiser Jobs MCP endpoint/token are not configured
-- [ ] Add broader stale-result and retry handling
+- [x] Add bounded Jobs MCP retry/timeout handling (one retry for transient failures; 12-second per-attempt timeout; no retry for client errors)
 
 ## Phase 4 — Product quality
 - [x] Add candidate dashboard, resume upload/profile and manual job evaluation flows
@@ -62,7 +62,7 @@ Status is updated only after implementation and verification.
 
 ## Phase 5 — Submission readiness
 - [x] Production environment configured (live health endpoint confirms app, Gemini and Supabase configuration)
-- [ ] Full authenticated end-to-end smoke tests on deployed app (public homepage, login route and health endpoint verified; dashboard correctly redirects/protects unauthenticated users)
+- [ ] Full authenticated end-to-end smoke tests on deployed app (public homepage, login route and health endpoint verified; dashboard correctly protects unauthenticated users; real signed-in flows still need a test session)
 - [x] Public repository documentation and setup guide (README reconciled with current implementation and limitations)
 - [ ] Record demo script and rehearse 20-minute walkthrough
-- [ ] Verify every claimed feature against the deployed build (remaining authenticated browser/API flows, MCP and storage isolation)
+- [ ] Verify every claimed feature against the deployed build (remaining authenticated browser/API flows and live MCP; synthetic Storage isolation is verified)
