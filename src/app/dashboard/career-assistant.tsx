@@ -3,7 +3,7 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 
 type Source = { id: string; title: string; section: string; page: number | null; url: string | null; similarity: number };
-type Message = { role: "user" | "assistant"; content: string; sources?: Source[]; evidenceSufficient?: boolean };
+type Message = { id?: string; role: "user" | "assistant"; content: string; sources?: Source[]; evidenceSufficient?: boolean; feedback?: -1 | 1 | null };
 
 const starters = [
   "What does the FDE Talent Hunt participant guide say about the submission requirements?",
@@ -67,7 +67,7 @@ export function CareerAssistant() {
       if (!available.length) return;
       const latest = available[0];
       setConversationId(latest.id);
-      setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === latest.id).map((item: { role: "user" | "assistant"; content: string; sources?: Source[] | null; evidence_sufficient?: boolean }) => ({ role: item.role, content: item.content, sources: item.role === "assistant" && Array.isArray(item.sources) ? item.sources : [], evidenceSufficient: item.role === "assistant" && Boolean(item.evidence_sufficient) })));
+      setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === latest.id).map((item: { id: string; role: "user" | "assistant"; content: string; sources?: Source[] | null; evidence_sufficient?: boolean; feedback?: -1 | 1 | null }) => ({ id: item.id, role: item.role, content: item.content, sources: item.role === "assistant" && Array.isArray(item.sources) ? item.sources : [], evidenceSufficient: item.role === "assistant" && Boolean(item.evidence_sufficient), feedback: item.feedback ?? null })));
     }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Conversation history could not be loaded."); }).finally(() => { if (active) setHistoryLoading(false); });
     return () => { active = false; };
   }, []);
@@ -100,6 +100,22 @@ export function CareerAssistant() {
       setError(cause instanceof Error ? cause.message : "The assistant is temporarily unavailable.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function submitFeedback(messageId: string, rating: -1 | 1) {
+    setError("");
+    try {
+      const response = await fetch(`/api/messages/${messageId}/feedback`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ rating }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Feedback could not be saved.");
+      setMessages(current => current.map(item => item.id === messageId ? { ...item, feedback: rating } : item));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Feedback could not be saved.");
     }
   }
 
@@ -146,6 +162,14 @@ export function CareerAssistant() {
             <div key={index} className={message.role === "user" ? "ml-6 rounded-2xl rounded-br-sm bg-[#3157d5] p-4 text-white" : "mr-3 rounded-2xl rounded-bl-sm border border-slate-200 bg-white p-4"}>
               <p className="mb-2 text-[10px] font-bold uppercase tracking-widest opacity-70">{message.role === "user" ? "You" : "Navigator"}</p>
               {message.role === "user" ? <p className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</p> : <MessageBody content={message.content} />}
+              {message.role === "assistant" && message.id && (
+                <div className="mt-3 flex items-center gap-2" aria-label="Rate this answer">
+                  <span className="mr-1 text-xs text-slate-500">Was this helpful?</span>
+                  <button type="button" onClick={() => void submitFeedback(message.id!, 1)} disabled={message.feedback !== null && message.feedback !== undefined} aria-label="Helpful answer" aria-pressed={message.feedback === 1} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold disabled:cursor-default ${message.feedback === 1 ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>👍 Yes</button>
+                  <button type="button" onClick={() => void submitFeedback(message.id!, -1)} disabled={message.feedback !== null && message.feedback !== undefined} aria-label="Not helpful answer" aria-pressed={message.feedback === -1} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold disabled:cursor-default ${message.feedback === -1 ? "border-rose-300 bg-rose-50 text-rose-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>👎 No</button>
+                  {message.feedback !== null && message.feedback !== undefined && <span className="text-xs text-slate-500">Thanks for your feedback.</span>}
+                </div>
+              )}
               {message.role === "assistant" && (
                 <div className="mt-4 border-t border-slate-100 pt-3">
                   {message.evidenceSufficient && message.sources?.length ? (
