@@ -53,17 +53,27 @@ export async function retrieveKnowledgeEvidence(
     source_filter: null,
   });
   if (error) throw new Error("Knowledge Base vector search failed.");
-  const rows = (data ?? []) as RetrievalRow[];
+  return normalizeKnowledgeRows((data ?? []) as RetrievalRow[]);
+}
+
+export function normalizeKnowledgeRows(rows: RetrievalRow[]): KnowledgeEvidence[] {
   return rows
-    .filter((row: RetrievalRow) => Number.isFinite(row.similarity) && row.similarity >= KNOWLEDGE_MIN_SIMILARITY)
-    .map((row: RetrievalRow) => ({
+    .filter((row) =>
+      Number.isFinite(row.similarity) &&
+      row.similarity >= KNOWLEDGE_MIN_SIMILARITY &&
+      typeof row.chunk_id === "string" &&
+      typeof row.source_id === "string" &&
+      typeof row.content === "string" &&
+      typeof row.source_title === "string"
+    )
+    .map((row) => ({
       chunkId: row.chunk_id,
       sourceId: row.source_id,
       content: row.content,
-      sectionPath: row.section_path ?? [],
-      pageNumber: row.page_number,
+      sectionPath: Array.isArray(row.section_path) ? row.section_path : [],
+      pageNumber: Number.isInteger(row.page_number) && row.page_number > 0 ? row.page_number : null,
       sourceTitle: row.source_title,
-      sourceUrl: row.source_url,
+      sourceUrl: typeof row.source_url === "string" ? row.source_url : null,
       similarity: Number(row.similarity.toFixed(4)),
     }));
 }
