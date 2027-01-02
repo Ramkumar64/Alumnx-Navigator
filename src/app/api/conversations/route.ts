@@ -28,7 +28,19 @@ export async function GET() {
     .in("role", ["user", "assistant"]).order("created_at", { ascending: true }).limit(200);
   if (messagesError) return NextResponse.json({ error: "Conversation messages are temporarily unavailable." }, { status: 502 });
 
-  return NextResponse.json({ conversations, messages });
+  const messageIds = (messages ?? []).filter(item => item.role === "assistant").map(item => item.id);
+  const { data: feedback, error: feedbackError } = messageIds.length
+    ? await supabase.from("message_feedback").select("message_id,rating").eq("user_id", user.id).in("message_id", messageIds)
+    : { data: [], error: null };
+  if (feedbackError) return NextResponse.json({ error: "Conversation feedback is temporarily unavailable." }, { status: 502 });
+
+  const feedbackByMessage = new Map((feedback ?? []).map(item => [item.message_id, item.rating]));
+  const messagesWithFeedback = (messages ?? []).map(item => ({
+    ...item,
+    feedback: feedbackByMessage.get(item.id) ?? null,
+  }));
+
+  return NextResponse.json({ conversations, messages: messagesWithFeedback });
 }
 
 export async function POST(request: NextRequest) {
