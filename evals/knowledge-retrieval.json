@@ -1,0 +1,10 @@
+[
+  {"id":"fde-eligibility","query":"Who is eligible to participate in the Alumnx AI FDE Talent Hunt?","expected_title":"Alumnx AI FDE Talent Hunt — Participant Guide","expected_pages":[1]},
+  {"id":"submission-deadline","query":"What are the submission deadline and required deliverables for the FDE Talent Hunt?","expected_title":"Alumnx AI FDE Talent Hunt — Participant Guide","expected_pages":[8,9]},
+  {"id":"analytics-feedback","query":"What analytics and user feedback should the agent dashboard track?","expected_title":"Alumnx AI FDE Talent Hunt — Participant Guide","expected_pages":[6,7]},
+  {"id":"mcp-tools","query":"Which Alumnx Jobs MCP tools are described and what does search_jobs_by_keyword do?","expected_title":"Alumnx AI FDE Talent Hunt — Participant Guide","expected_pages":[10,12]},
+  {"id":"programs","query":"What programs does Alumnx AI Labs offer and who are they for?","expected_title":"Alumnx AI Labs — Company and Program Overview","expected_pages":[5,8]},
+  {"id":"career-roles","query":"How does the company overview distinguish an AI engineer role from other AI career roles?","expected_title":"Alumnx AI Labs — Company and Program Overview","expected_pages":[9]},
+  {"id":"rag-learning","query":"What does the company overview recommend learning about RAG, embeddings and vector databases?","expected_title":"Alumnx AI Labs — Company and Program Overview","expected_pages":[10]},
+  {"id":"talent-hunt-prizes","query":"What are the FDE Talent Hunt prizes and announcement details?","expected_title":"Alumnx AI Labs — Company and Program Overview","expected_pages":[16,17]}
+]
