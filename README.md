@@ -59,15 +59,15 @@ Timestamped migrations are in `supabase/migrations`. The live Supabase project h
 - Rate-limit rows are protected by owner-scoped RLS. A database trigger permits only current-window bucket creation and monotonic counter increments, while the SECURITY INVOKER RPC enforces the fixed per-action thresholds. Callers cannot lower counters or write future buckets.
 - Feedback permits one immutable vote per user per assistant message.
 - Usage events allow owner-scoped select/insert only.
-- Synthetic hosted SQL checks verified the rate-limit threshold behavior, feedback ownership isolation, and duplicate-vote rejection. These are database-level checks, not a substitute for browser E2E tests.
+- Synthetic hosted SQL checks verified the rate-limit threshold behavior, feedback ownership isolation, duplicate-vote rejection, and two-user private-resume Storage read isolation (each test user saw only their own synthetic object). These are database-level checks, not a substitute for authenticated browser E2E tests.
 
 ## Validation status and known limitations
 
 - Production deployment is live at https://alumnx-navigator.vercel.app.
 - Production GitHub Actions for the release merge passed; the health endpoint reports application, Gemini configuration, and Supabase configuration as available.
 - Public homepage and login route were smoke-tested. Dashboard correctly requires an authenticated session.
-- Full authenticated browser/API E2E coverage and private Storage isolation with two real authenticated test accounts remain to be completed.
-- A grounded 8-query Knowledge Base retrieval evaluation set and Recall@5/MRR runner are available at `evals/knowledge-retrieval.json` and `scripts/evaluate-knowledge-retrieval.mjs`. Run `npm run eval:retrieval` with `GEMINI_FDE_TALENT_HUNT_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` in a trusted environment; measured results and broader relevance tuning remain outstanding. The current corpus is limited to the two official documents and 29 chunks.
+- Full authenticated browser/API E2E coverage with two real authenticated test accounts remains outstanding. Private-resume Storage owner isolation has additionally been verified with two synthetic users and transaction-rolled-back Storage objects.
+- A grounded 8-query Knowledge Base retrieval evaluation set and Recall@5/MRR runner are available at `evals/knowledge-retrieval.json` and `scripts/evaluate-knowledge-retrieval.mjs`. Run `npm run eval:retrieval` with `GEMINI_FDE_TALENT_HUNT_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` in a trusted environment; measured results and broader relevance tuning remain outstanding. A public production smoke suite is available as `npm run smoke:production` and checks health, login, and anonymous API rejection. The current corpus is limited to the two official documents and 29 chunks.
 - Auth email redirect allow-list and leaked-password protection require final dashboard-level verification/configuration.
 - Live Jobs MCP calls cannot be verified until the organiser provides the personal MCP endpoint/token and schema.
 - Responsive/accessibility and performance reviews remain outstanding.
