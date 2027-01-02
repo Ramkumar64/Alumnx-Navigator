@@ -11,6 +11,9 @@ create table if not exists public.api_rate_limits (
 
 alter table public.api_rate_limits enable row level security;
 revoke all on table public.api_rate_limits from anon, authenticated;
+drop policy if exists api_rate_limits_deny_direct_access on public.api_rate_limits;
+create policy api_rate_limits_deny_direct_access on public.api_rate_limits
+  for all to anon, authenticated using (false) with check (false);
 
 create or replace function public.consume_api_rate_limit(
   p_action text,
