@@ -7,17 +7,29 @@ type McpTool = { name: string; description?: string; inputSchema?: { type?: stri
 
 async function rpc(method: string, params: Record<string, unknown> = {}) {
   if (!endpoint || !token) throw new Error("Alumnx Jobs MCP is not configured.");
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      accept: "application/json, text/event-stream",
-      authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ jsonrpc: "2.0", id: crypto.randomUUID(), method, params }),
-    cache: "no-store",
-    signal: AbortSignal.timeout(15000),
-  });
+  const requestBody = JSON.stringify({ jsonrpc: "2.0", id: crypto.randomUUID(), method, params });
+  let response: Response | undefined;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          authorization: `Bearer ${token}`,
+        },
+        body: requestBody,
+        cache: "no-store",
+        signal: AbortSignal.timeout(12000),
+      });
+      if (response.ok || response.status < 500 || attempt === 1) break;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 1) throw new Error("Alumnx MCP request timed out or could not connect.");
+    }
+  }
+  if (!response) throw new Error(lastError instanceof Error ? lastError.message : "Alumnx MCP request failed.");
   if (!response.ok) throw new Error(`Alumnx MCP returned HTTP ${response.status}.`);
   const text = await response.text();
   const payload = text.split("\n").filter(line => line.startsWith("data:")).map(line => line.slice(5).trim()).pop() ?? text;
