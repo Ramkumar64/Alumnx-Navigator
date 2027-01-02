@@ -49,9 +49,12 @@ Status is updated only after implementation and verification.
 - [x] Add candidate dashboard, resume upload/profile and manual job evaluation flows
 - [x] Persist private assistant conversations and restore the latest thread with bounded context for follow-up turns
 - [ ] Complete responsive/accessibility review
-- [ ] Conversation history and feedback
+- [x] Add conversation history selector and restore prior conversation text
+- [ ] Persist and restore source cards for older assistant messages
+- [ ] Add conversation feedback capture
 - [x] Add prompt-injection/evidence-safety and deterministic matching regression tests
 - [ ] Add full cross-user negative API and browser end-to-end tests
+- [x] Enforce actual UTF-8 request-body size on the assistant API, including requests without Content-Length
 - [ ] Usage/cost tracking and rate limiting
 - [ ] Accessibility and performance review
 
