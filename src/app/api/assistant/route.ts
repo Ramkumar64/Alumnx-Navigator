@@ -80,14 +80,14 @@ export async function POST(request: NextRequest) {
       config: { systemInstruction: NAVIGATOR_SYSTEM_INSTRUCTION, maxOutputTokens: 900, temperature: 0.2 },
     });
     const answer = sanitizeEvidenceCitations(response.text ?? "I could not generate a response. Please try again.", evidence.length);
-    const { error: assistantMessageError } = await supabase.from("messages").insert({
+    const { data: assistantMessage, error: assistantMessageError } = await supabase.from("messages").insert({
       conversation_id: conversationId, user_id: user.id, role: "assistant", content: answer,
       sources: evidence.map((item, index) => ({
         id: "E" + (index + 1), title: item.sourceTitle, section: item.sectionPath.join(" > "),
         page: item.pageNumber, url: item.sourceUrl, similarity: item.similarity,
       })),
       evidence_sufficient: evidence.length > 0,
-    });
+    }).select("id").single();
     if (assistantMessageError) {
       console.error("Assistant response persistence failed", assistantMessageError.message);
       return NextResponse.json({ error: "The answer was generated but could not be saved. Please retry." }, { status: 502 });
@@ -98,6 +98,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       conversationId,
       answer,
+      messageId: assistantMessage?.id,
       sources: evidence.map((item, index) => ({
         id: "E" + (index + 1), title: item.sourceTitle, section: item.sectionPath.join(" > "),
         page: item.pageNumber, url: item.sourceUrl, similarity: item.similarity,
