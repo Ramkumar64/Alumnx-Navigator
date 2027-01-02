@@ -67,7 +67,7 @@ export function CareerAssistant() {
       if (!available.length) return;
       const latest = available[0];
       setConversationId(latest.id);
-      setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === latest.id).map((item: { role: "user" | "assistant"; content: string }) => ({ role: item.role, content: item.content })));
+      setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === latest.id).map((item: { role: "user" | "assistant"; content: string; sources?: Source[] | null; evidence_sufficient?: boolean }) => ({ role: item.role, content: item.content, sources: item.role === "assistant" && Array.isArray(item.sources) ? item.sources : [], evidenceSufficient: item.role === "assistant" && Boolean(item.evidence_sufficient) })));
     }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Conversation history could not be loaded."); }).finally(() => { if (active) setHistoryLoading(false); });
     return () => { active = false; };
   }, []);
@@ -111,7 +111,7 @@ export function CareerAssistant() {
     void fetch("/api/conversations").then(async response => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Could not load this conversation.");
-      setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === selected.id).map((item: { role: "user" | "assistant"; content: string }) => ({ role: item.role, content: item.content })));
+      setMessages((data.messages ?? []).filter((item: { conversation_id: string }) => item.conversation_id === selected.id).map((item: { role: "user" | "assistant"; content: string; sources?: Source[] | null; evidence_sufficient?: boolean }) => ({ role: item.role, content: item.content, sources: item.role === "assistant" && Array.isArray(item.sources) ? item.sources : [], evidenceSufficient: item.role === "assistant" && Boolean(item.evidence_sufficient) })));
     }).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load this conversation."));
   }
 
