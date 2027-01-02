@@ -56,12 +56,13 @@ Status is updated only after implementation and verification.
 - [x] Add focused regression coverage for valid, invalid, missing and malformed evidence citations
 - [ ] Add full cross-user negative API and browser end-to-end tests
 - [x] Enforce actual UTF-8 request-body size on the assistant API, including requests without Content-Length
-- [ ] Usage/cost tracking and rate limiting
+- [x] Durable per-user API rate limiting (12 assistant/minute; 10 job-search/minute; atomic database counters)
+- [x] Privacy-preserving assistant token usage ledger (model and input/output/total token counts when returned by provider; no billing-cost estimate)
 - [ ] Accessibility and performance review
 
 ## Phase 5 — Submission readiness
-- [ ] Production environment configured
-- [ ] End-to-end smoke tests on deployed app
-- [ ] Public repository documentation and setup guide
+- [x] Production environment configured (live health endpoint confirms app, Gemini and Supabase configuration)
+- [ ] Full authenticated end-to-end smoke tests on deployed app (public homepage, login route and health endpoint verified; dashboard correctly redirects/protects unauthenticated users)
+- [x] Public repository documentation and setup guide (README reconciled with current implementation and limitations)
 - [ ] Record demo script and rehearse 20-minute walkthrough
-- [ ] Verify every claimed feature against the deployed build
+- [ ] Verify every claimed feature against the deployed build (remaining authenticated browser/API flows, MCP and storage isolation)
