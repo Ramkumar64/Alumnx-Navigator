@@ -5,6 +5,7 @@ import { NAVIGATOR_SYSTEM_INSTRUCTION } from "@/lib/ai/system-prompt";
 import { createClient } from "@/lib/supabase/server";
 import { formatKnowledgeEvidence, retrieveKnowledgeEvidence } from "@/lib/knowledge/retrieve";
 import { sanitizeEvidenceCitations } from "@/lib/knowledge/citations";
+import { validateRequestBodySize } from "@/lib/http/request-body";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
@@ -20,11 +21,15 @@ export async function POST(request: NextRequest) {
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "Sign in to use the Navigator assistant." }, { status: 401 });
 
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > 12000) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  let rawBody: string;
+  try { rawBody = await request.text(); }
+  catch { return NextResponse.json({ error: "Could not read request body." }, { status: 400 }); }
+  const bodySize = validateRequestBodySize(request.headers.get("content-length"), rawBody, 12000);
+  if (bodySize === "too_large") return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+  if (bodySize === "invalid_content_length") return NextResponse.json({ error: "Invalid request size header." }, { status: 400 });
 
   let body: unknown;
-  try { body = await request.json(); }
+  try { body = JSON.parse(rawBody); }
   catch { return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); }
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Provide a message between 1 and 4,000 characters." }, { status: 400 });
