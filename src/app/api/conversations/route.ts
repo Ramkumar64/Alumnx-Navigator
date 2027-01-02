@@ -23,7 +23,7 @@ export async function GET() {
   if (!ids.length) return NextResponse.json({ conversations: [], messages: [] });
 
   const { data: messages, error: messagesError } = await supabase
-    .from("messages").select("id,conversation_id,role,content,created_at")
+    .from("messages").select("id,conversation_id,role,content,created_at,sources,evidence_sufficient")
     .eq("user_id", user.id).in("conversation_id", ids)
     .in("role", ["user", "assistant"]).order("created_at", { ascending: true }).limit(200);
   if (messagesError) return NextResponse.json({ error: "Conversation messages are temporarily unavailable." }, { status: 502 });
