@@ -56,7 +56,7 @@ Alumnx Navigator helps candidates understand their career profile, analyse resum
 Timestamped migrations are in `supabase/migrations`. The live Supabase project has the evidence-source, feedback, rate-limit, and usage-ledger schema applied.
 
 - Candidate records are owner-scoped through RLS.
-- The rate-limit table denies direct API table access. Its narrowly scoped RPC is a SECURITY DEFINER function because it must atomically update protected counters; it checks `auth.uid()`, allowlists actions, bounds caller-supplied limits, and has EXECUTE revoked from PUBLIC/anon and granted only to authenticated users.
+- Rate-limit rows are protected by owner-scoped RLS. A database trigger permits only current-window bucket creation and monotonic counter increments, while the SECURITY INVOKER RPC enforces the fixed per-action thresholds. Callers cannot lower counters or write future buckets.
 - Feedback permits one immutable vote per user per assistant message.
 - Usage events allow owner-scoped select/insert only.
 - Synthetic hosted SQL checks verified the rate-limit threshold behavior, feedback ownership isolation, and duplicate-vote rejection. These are database-level checks, not a substitute for browser E2E tests.
