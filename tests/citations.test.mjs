@@ -12,12 +12,12 @@ test("preserves citations that point to retrieved evidence", () => {
 test("removes out-of-range and malformed citation indices without changing valid ones", () => {
   assert.equal(
     sanitizeEvidenceCitations("Valid [E1], invalid [E0] [E3] [E999999999999999999999] and plain text.", 2),
-    "Valid [E1], invalid   and plain text.",
+    "Valid [E1], invalid and plain text.",
   );
 });
 
 test("removes all evidence citations when retrieval returned no evidence", () => {
-  assert.equal(sanitizeEvidenceCitations("Unsupported claim [E1] [E2].", 0), "Unsupported claim .");
+  assert.equal(sanitizeEvidenceCitations("Unsupported claim [E1] [E2].", 0), "Unsupported claim.");
 });
 
 test("normalizes whitespace left behind by removed citations", () => {
