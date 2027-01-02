@@ -67,7 +67,7 @@ Timestamped migrations are in `supabase/migrations`. The live Supabase project h
 - Production GitHub Actions for the release merge passed; the health endpoint reports application, Gemini configuration, and Supabase configuration as available.
 - Public homepage and login route were smoke-tested. Dashboard correctly requires an authenticated session.
 - Full authenticated browser/API E2E coverage and private Storage isolation with two real authenticated test accounts remain to be completed.
-- A measured Knowledge Base retrieval evaluation run and broader relevance tuning remain outstanding; the current corpus is limited to the two official documents and 29 chunks.
+- A grounded 8-query Knowledge Base retrieval evaluation set and Recall@5/MRR runner are available at `evals/knowledge-retrieval.json` and `scripts/evaluate-knowledge-retrieval.mjs`. Run `npm run eval:retrieval` with `GEMINI_FDE_TALENT_HUNT_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` in a trusted environment; measured results and broader relevance tuning remain outstanding. The current corpus is limited to the two official documents and 29 chunks.
 - Auth email redirect allow-list and leaked-password protection require final dashboard-level verification/configuration.
 - Live Jobs MCP calls cannot be verified until the organiser provides the personal MCP endpoint/token and schema.
 - Responsive/accessibility and performance reviews remain outstanding.
