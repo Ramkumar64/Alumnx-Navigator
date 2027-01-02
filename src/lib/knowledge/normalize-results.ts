@@ -37,7 +37,7 @@ export function normalizeKnowledgeRows(rows: RetrievalRow[]): KnowledgeEvidence[
       sourceId: row.source_id,
       content: row.content,
       sectionPath: Array.isArray(row.section_path) ? row.section_path : [],
-      pageNumber: Number.isInteger(row.page_number) && row.page_number > 0 ? row.page_number : null,
+      pageNumber: typeof row.page_number === "number" && Number.isInteger(row.page_number) && row.page_number > 0 ? row.page_number : null,
       sourceTitle: row.source_title,
       sourceUrl: typeof row.source_url === "string" ? row.source_url : null,
       similarity: Number(row.similarity.toFixed(4)),
