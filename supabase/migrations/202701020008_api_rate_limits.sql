@@ -25,6 +25,7 @@ as $$
 declare
   v_user_id uuid := auth.uid();
   v_window_start timestamptz;
+  v_count integer;
 begin
   if v_user_id is null then
     raise exception 'authentication required';
@@ -45,7 +46,7 @@ begin
     set request_count = public.api_rate_limits.request_count + 1,
         updated_at = clock_timestamp()
     where public.api_rate_limits.request_count < p_limit
-  returning request_count;
+  returning request_count into v_count;
 
   return found;
 end;
